@@ -20,7 +20,7 @@
   "contributors": [
     "SCDerox <simon@scootkit.com>"
   ],
-  "license": "LicenseRef-LICENSE",
+  "license": "PolyForm-Shield-1.0.0",
   "dependencies": {
     "@scderox/ikea-name-generator": "1.0.0",
     "@twurple/api": "8.1.4",
