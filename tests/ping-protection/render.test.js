@@ -322,4 +322,134 @@ describe('syncNativeAutoMod', () => {
         await pp.syncNativeAutoMod(client);
         expect(guild.autoModerationRules.edit).toHaveBeenCalledWith('r1', expect.any(Object));
     });
+
+    test('includes category channels (type 4) in exemptChannels and omits missing channels', async () => {
+        const channelCache = new Map([
+            ['text1', {id: 'text1', type: 0}],
+            ['cat1', {id: 'cat1', type: 4}]
+        ]);
+        const guild = guildWith({existingRule: null});
+        guild.channels.cache = channelCache;
+        const client = baseClient({});
+        client.guildID = 'g1';
+        client.guilds = {fetch: jest.fn().mockResolvedValue(guild)};
+        client.configurations['ping-protection'].configuration = {
+            enableAutomod: true,
+            protectedRoles: [],
+            protectedUsers: ['user1'],
+            ignoredChannels: ['text1', 'cat1', 'deleted1'],
+            ignoredRoles: []
+        };
+        await pp.syncNativeAutoMod(client);
+        expect(guild.autoModerationRules.create).toHaveBeenCalled();
+        const data = guild.autoModerationRules.create.mock.calls[0][0];
+        expect(data.exemptChannels).toEqual(['text1', 'cat1']);
+    });
+
+    test('falls back to expanding category child channels if Discord rejects category IDs with 50035', async () => {
+        const channelCache = new Map([
+            ['text1', {id: 'text1', type: 0}],
+            ['cat1', {id: 'cat1', type: 4}],
+            ['catChild1', {id: 'catChild1', type: 0, parentId: 'cat1'}],
+            ['catChild2', {id: 'catChild2', type: 2, parentId: 'cat1'}]
+        ]);
+        const apiError = Object.assign(new Error('Invalid Form Body'), {code: 50035});
+        const guild = guildWith({
+            existingRule: null,
+            ruleOps: {
+                create: jest.fn()
+                    .mockRejectedValueOnce(apiError)
+                    .mockResolvedValueOnce({})
+            }
+        });
+        guild.channels.cache = channelCache;
+        const client = baseClient({});
+        client.guildID = 'g1';
+        client.guilds = {fetch: jest.fn().mockResolvedValue(guild)};
+        client.configurations['ping-protection'].configuration = {
+            enableAutomod: true,
+            protectedRoles: [],
+            protectedUsers: ['user1'],
+            ignoredChannels: ['text1', 'cat1'],
+            ignoredRoles: []
+        };
+        await pp.syncNativeAutoMod(client);
+        expect(guild.autoModerationRules.create).toHaveBeenCalledTimes(2);
+        expect(guild.autoModerationRules.create.mock.calls[0][0].exemptChannels).toEqual(['text1', 'cat1']);
+        expect(guild.autoModerationRules.create.mock.calls[1][0].exemptChannels).toEqual(['text1', 'catChild1', 'catChild2']);
+    });
+
+    test('does not deadlock when a protected user has an expired toggle pause row during sync', async () => {
+        const guild = guildWith({existingRule: null});
+        const destroy = jest.fn().mockResolvedValue();
+        const client = baseClient({
+            models: {
+                UserPingPreference: {
+                    findOne: jest.fn().mockResolvedValue({
+                        userId: 'user1',
+                        disabledUntil: new Date(Date.now() - 10000)
+                    }),
+                    destroy
+                }
+            }
+        });
+        client.guildID = 'g1';
+        client.guilds = {fetch: jest.fn().mockResolvedValue(guild)};
+        client.configurations['ping-protection'].configuration = {
+            enableAutomod: true,
+            allowProtectionToggle: true,
+            protectedRoles: [],
+            protectedUsers: ['user1'],
+            ignoredChannels: [],
+            ignoredRoles: []
+        };
+        await pp.syncNativeAutoMod(client);
+        expect(destroy).toHaveBeenCalledWith({where: {userId: 'user1'}});
+        expect(guild.autoModerationRules.create).toHaveBeenCalled();
+        const data = guild.autoModerationRules.create.mock.calls[0][0];
+        expect(data.triggerMetadata.keywordFilter).toEqual(['<@user1>', '<@!user1>']);
+    });
+
+    test('adaptively caps <@!id> variants so all primary <@id> mentions fit up to 1000 entries', async () => {
+        const guild = guildWith({existingRule: null});
+        const client = baseClient({});
+        client.guildID = 'g1';
+        client.guilds = {fetch: jest.fn().mockResolvedValue(guild)};
+        const users = Array.from({length: 700}, (_, i) => `u${i}`);
+        client.configurations['ping-protection'].configuration = {
+            enableAutomod: true,
+            protectedRoles: [],
+            protectedUsers: users,
+            ignoredChannels: [],
+            ignoredRoles: []
+        };
+        await pp.syncNativeAutoMod(client);
+        expect(guild.autoModerationRules.create).toHaveBeenCalled();
+        const keywords = guild.autoModerationRules.create.mock.calls[0][0].triggerMetadata.keywordFilter;
+        expect(keywords).toHaveLength(1000);
+        expect(keywords.slice(0, 700)).toEqual(users.map(u => `<@${u}>`));
+        expect(keywords.slice(700)).toEqual(users.slice(0, 300).map(u => `<@!${u}>`));
+        expect(client.logger.warn).not.toHaveBeenCalledWith(expect.stringContaining('log-automod-keyword-limit'));
+    });
+
+    test('warns and truncates when primary entries alone exceed 1000, omitting all <@!id> variants', async () => {
+        const guild = guildWith({existingRule: null});
+        const client = baseClient({});
+        client.guildID = 'g1';
+        client.guilds = {fetch: jest.fn().mockResolvedValue(guild)};
+        const users = Array.from({length: 1005}, (_, i) => `u${i}`);
+        client.configurations['ping-protection'].configuration = {
+            enableAutomod: true,
+            protectedRoles: [],
+            protectedUsers: users,
+            ignoredChannels: [],
+            ignoredRoles: []
+        };
+        await pp.syncNativeAutoMod(client);
+        expect(guild.autoModerationRules.create).toHaveBeenCalled();
+        const keywords = guild.autoModerationRules.create.mock.calls[0][0].triggerMetadata.keywordFilter;
+        expect(keywords).toHaveLength(1000);
+        expect(keywords.every(k => !k.startsWith('<@!'))).toBe(true);
+        expect(client.logger.warn).toHaveBeenCalledWith(expect.stringContaining('log-automod-keyword-limit'));
+    });
 });
