@@ -320,7 +320,10 @@ describe('bot ping easter egg', () => {
     });
 
     test('ignores automatic reply without manual ping when allowReplyPings is true', async () => {
-        const client = makeClient(makeConfig({allowReplyPings: true}));
+        const client = makeClient(makeConfig({
+            allowReplyPings: true,
+            botPingEasterEgg: true
+        }));
         client.user = {id: 'botId'};
         const msg = makeMessage({
             authorId: 'regularUser',
@@ -338,6 +341,7 @@ describe('bot ping easter egg', () => {
     test('processes manual protected ping when replying to the bot with allowReplyPings enabled', async () => {
         const client = makeClient(makeConfig({
             allowReplyPings: true,
+            botPingEasterEgg: true,
             protectedUsers: ['victim']
         }));
         client.user = {id: 'botId'};
