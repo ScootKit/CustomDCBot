@@ -1,8 +1,8 @@
 const schedule = require('node-schedule');
 const { localize } = require('../../../src/functions/localize');
 const { Op } = require('sequelize');
-const {scheduleStatusExpiry} = require('../commands/staff-status.js');
-const { initActivityCheckAutomation } = require('../staff-management');
+const {scheduleStatusExpiry} = require('../core/staffStatus');
+const { initActivityCheckAutomation } = require('../core/activityChecks');
 const suspension_check_job = 'staff-management-checks';
 
 module.exports.run = async (client) => {

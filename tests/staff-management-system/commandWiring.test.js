@@ -15,27 +15,59 @@
  * command layer's plumbing.
  */
 
-jest.mock('../../modules/staff-management-system/staff-management', () => ({
+const mockLocalHelpers = {
     getConfig: (client, file) => client.configurations['staff-management-system'][file],
     applyFooter: (client, embed) => embed,
-    checkStaffPermissions: jest.fn(() => true),
+    checkStaffPermissions: jest.fn(() => true)
+};
+
+const mockInfractions = {
     issueInfraction: jest.fn().mockResolvedValue(),
     issueSuspension: jest.fn().mockResolvedValue(),
     voidInfraction: jest.fn().mockResolvedValue(),
-    getInfractionHistory: jest.fn().mockResolvedValue(),
+    getInfractionHistory: jest.fn().mockResolvedValue()
+};
+
+const mockPromotions = {
     promoteUser: jest.fn().mockResolvedValue(),
-    getPromotionHistory: jest.fn().mockResolvedValue(),
+    getPromotionHistory: jest.fn().mockResolvedValue()
+};
+
+const mockPanels = {
     generateUserPanel: jest.fn().mockResolvedValue({
         embeds: [],
         components: []
-    }),
+    })
+};
+
+const { canManageChecks } = jest.requireActual('../../modules/staff-management-system/core/activityChecks');
+
+const mockActivityChecks = {
+    canManageChecks,
     startActivityCheck: jest.fn().mockResolvedValue(),
-    endActivityCheckProcess: jest.fn().mockResolvedValue(),
+    endActivityCheckProcess: jest.fn().mockResolvedValue()
+};
+
+const mockReviews = {
     submitReview: jest.fn().mockResolvedValue(),
     getReviewHistory: jest.fn().mockResolvedValue()
-}));
+};
 
-const mgmt = require('../../modules/staff-management-system/staff-management');
+jest.mock('../../modules/staff-management-system/core/localHelpers', () => mockLocalHelpers);
+jest.mock('../../modules/staff-management-system/core/infractions', () => mockInfractions);
+jest.mock('../../modules/staff-management-system/core/promotions', () => mockPromotions);
+jest.mock('../../modules/staff-management-system/core/panels', () => mockPanels);
+jest.mock('../../modules/staff-management-system/core/activityChecks', () => mockActivityChecks);
+jest.mock('../../modules/staff-management-system/core/reviews', () => mockReviews);
+
+const mgmt = {
+    ...mockLocalHelpers,
+    ...mockInfractions,
+    ...mockPromotions,
+    ...mockPanels,
+    ...mockActivityChecks,
+    ...mockReviews
+};
 const cmd = require('../../modules/staff-management-system/commands/staff-management');
 
 function makeInteraction(opts = {}) {

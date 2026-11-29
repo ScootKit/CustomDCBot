@@ -14,11 +14,17 @@ const mockPromoteUser = jest.fn().mockResolvedValue('promo');
 const mockSubmitReview = jest.fn().mockResolvedValue('rev');
 const mockState = {supervisor: true};
 
-jest.mock('../../modules/staff-management-system/staff-management', () => ({
+jest.mock('../../modules/staff-management-system/core/localHelpers', () => ({
     getConfig: (client, file) => (client.configurations['staff-management-system'][file]),
-    checkStaffPermissions: () => mockState.supervisor,
-    issueInfraction: mockIssueInfraction,
-    promoteUser: mockPromoteUser,
+    checkStaffPermissions: () => mockState.supervisor
+}));
+jest.mock('../../modules/staff-management-system/core/infractions', () => ({
+    issueInfraction: mockIssueInfraction
+}));
+jest.mock('../../modules/staff-management-system/core/promotions', () => ({
+    promoteUser: mockPromoteUser
+}));
+jest.mock('../../modules/staff-management-system/core/reviews', () => ({
     submitReview: mockSubmitReview
 }));
 

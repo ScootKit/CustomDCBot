@@ -31,7 +31,7 @@ jest.mock('node-schedule', () => ({
 }));
 
 const schedule = require('node-schedule');
-const mgmt = require('../../modules/staff-management-system/staff-management');
+const mgmt = require('../../modules/staff-management-system/core/activityChecks');
 
 function modelStub(methods = {}) {
     return {

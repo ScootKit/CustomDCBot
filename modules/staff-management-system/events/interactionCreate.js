@@ -1,10 +1,12 @@
 const {
     getConfig,
     checkStaffPermissions,
-    applyFooter,
-    generateReviewHistoryResponse,
-    generatePromotionHistoryResponse,
-    generateInfractionHistoryResponse,
+    applyFooter
+} = require('../core/localHelpers');
+const { generateReviewHistoryResponse } = require('../core/reviews');
+const { generatePromotionHistoryResponse } = require('../core/promotions');
+const { generateInfractionHistoryResponse } = require('../core/infractions');
+const {
     generateUserPanel,
     generatePanelInfractions,
     generatePanelPromotions,
@@ -15,7 +17,7 @@ const {
     generatePanelDeletion,
     executeDataDeletion,
     generatePanelSubpage
-} = require('../staff-management');
+} = require('../core/panels');
 const {
     handleStatusEnd,
     scheduleStatusExpiry,
@@ -25,9 +27,9 @@ const {
     handleStatusHistPage,
     sendStatusDm,
     logStatusChange
-} = require('../commands/staff-status.js');
+} = require('../core/staffStatus');
 const { localize } = require('../../../src/functions/localize');
-const dutyHandlers = require('../commands/duty.js').buttonHandlers;
+const { buttonHandlers: dutyHandlers } = require('../core/duty');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 
 module.exports.run = async (client, interaction) => {
