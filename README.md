@@ -50,59 +50,56 @@ bot. See [scnx.xyz](https://scnx.xyz/support-bot) for details.
 You might wonder why the same bot exists in two flavors. Short version:
 
 * **OSS (this repo).** The base bot, modular core, and a curated set of modules that work standalone. Good for
-  self-hosters, learners, and people who want to fork. Released under [BUSL-1.1](#license---read-before-using).
+  self-hosters, learners, and people who want to fork. Released under the [PolyForm Shield License 1.0.0](#license---read-before-using).
 * **SCNX (hosted).** Everything in OSS, plus the dashboard, several integration modules (AI features, anti-nuke,
   giveaways, the social-platform notifiers, etc.), the visual editors, the customer support, and the managed
   infrastructure.
 
 We split it this way because the dashboard, infra, and several modules cost money to build and run. Giving them away
 for free would mean we couldn't pay the people who build them. Keeping a strong OSS core (with a non-compete clause via
-BUSL) lets us be transparent about how the bot works, accept community contributions, and let advanced users self-host
+the PolyForm Shield license) lets us be transparent about how the bot works, accept community contributions, and let advanced users self-host
 
 - without subsidizing competitors who would just rebrand and resell our work.
 
 If you want the rebrand-and-resell freedom that an MIT/Apache license would give you, the [LICENSE](LICENSE) explains
-how to negotiate commercial terms. For everyone else, the [Additional Use Grant](LICENSE) is broad enough to cover
-the use cases people actually have: run the bot in your own community, modify it, contribute back, learn from it.
+how to negotiate commercial terms. For everyone else, the license is broad enough to cover the use cases people
+actually have: run the bot in your own community, modify it, contribute back, learn from it.
 
 ## License - read before using
 
-> **This is NOT MIT, Apache, or any other permissive license.** It is the
-> [Business Source License 1.1](LICENSE) (BUSL-1.1, the same license used by MariaDB, CockroachDB, and Sentry). Read
-> the full [LICENSE](LICENSE) before deploying anything based on this code.
+> **This is NOT MIT, Apache, or any other fully permissive license.** It is the
+> [PolyForm Shield License 1.0.0](LICENSE) with a non-compete clause. Read the full [LICENSE](LICENSE) before
+> deploying anything based on this code.
 
 ### What you can do
 
 * **Self-host for your own community.** Run this bot on your own server, in your own Discord guild, for your own
   members. No fees, no permission needed.
 * **Modify and contribute.** Fork the repo, change the code, build your own modules. Pull requests welcome.
+* **Distribute copies and modified versions**, as long as you follow the notice rules below.
 * **Learn from it.** Read the source, copy patterns into unrelated projects, write tutorials.
+
+Any purpose is permitted, except the one below.
 
 ### What you CANNOT do
 
-* **You may NOT offer this bot - or any modified version, fork, or derivative - as a hosted, managed, or embedded
-  service to third parties in a way that competes with [scnx.app](https://scnx.app).** That includes selling,
-  reselling, "free with ads," white-labeling, or running it for paying customers. This is the explicit "Additional Use
-  Grant" carve-out in the license, and we enforce it.
-* **You may NOT relicense or sublicense this code** under MIT, Apache, GPL, or anything else. The license travels with
-  the code.
+* **You may NOT provide a product that competes with this software or with any product ScootKit or its affiliates
+  provide using it.** ScootKit's line of business is [SCNX](https://scnx.app) - hosting, management and automation of
+  Discord bots - so offering this bot, or a modified version, fork or derivative, as a hosted or managed service to
+  third parties in competition with it is not allowed. That includes selling, reselling, "free with ads" and
+  white-labeling. The license's "Noncompete" section is the authoritative text, and we enforce it.
+* **You may NOT sublicense or transfer your license** to anyone else.
 
-### What you MUST do if you publish modifications
+### What you MUST do if you share the code
 
-* **Publish your source.** Any modified or derivative work distributed to third parties must be made available under
-  this same license.
-* **Document your changes.** State what you changed and when.
-* **Carry the license.** Display BUSL-1.1 prominently on every copy or fork.
-
-### When does it become MIT?
-
-The license auto-converts to **MIT License** eight years after a given version is published (or four years after
-its first public distribution, whichever comes first). After that date, that specific version is fully permissive.
-Newer versions stay BUSL until their own clock runs out.
+* **Pass on the terms.** Anyone who gets a copy of any part of the software from you must also get a copy of the
+  license or its URL (https://polyformproject.org/licenses/shield/1.0.0).
+* **Keep the notice lines.** Keep every plain-text line beginning with `Required Notice:` from the [LICENSE](LICENSE)
+  file with the code.
 
 ### Need a commercial license?
 
-If your intended use isn't covered by the Additional Use Grant - for example, you want to host this bot for paying
+If your intended use falls under the non-compete clause - for example, you want to host this bot for paying
 customers - email **oss@scootkit.net** to negotiate commercial terms. Operating outside the license without an
 agreement is a violation and we will pursue it.
 
@@ -297,4 +294,4 @@ Check `src/functions/helpers.js` for utilities: `embedType()`, `formatDiscordUse
 
 ---
 
-Copyright © 2026 ScootKit UG (haftungsbeschränkt). [BUSL-1.1](LICENSE) applies.
+Copyright © 2026 ScootKit UG (haftungsbeschränkt). The [PolyForm Shield License 1.0.0](LICENSE) applies.
