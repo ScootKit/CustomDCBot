@@ -8,6 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # 'latest' tracks unreleased Node versions where native modules (sqlite3) may have no binary yet
+    continue-on-error: ${{ matrix.node-version == 'latest' }}
     strategy:
       fail-fast: false
       matrix:
