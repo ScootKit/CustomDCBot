@@ -54,7 +54,7 @@ function clearPauseExpiryTimer(userId) {
 }
 
 // Checks if a target user has currently paused their ping protection
-async function isProtectionToggledOff(client, userId) {
+async function isProtectionToggledOff(client, userId, {syncAutoMod = true} = {}) {
     if (!userId) return false;
     const model = client.models['ping-protection']?.['UserPingPreference'];
     if (!model) return false;
@@ -78,7 +78,7 @@ async function isProtectionToggledOff(client, userId) {
         clearPauseExpiryTimer(rawUserId);
         await model.destroy({where: {userId: rawUserId}}).catch(() => {});
         const config = client.configurations['ping-protection']?.['configuration'] || {};
-        if (config.enableAutomod) {
+        if (syncAutoMod && config.enableAutomod) {
             const {syncNativeAutoMod} = require('./moderation');
             await syncNativeAutoMod(client).catch(() => {});
         }

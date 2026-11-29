@@ -130,13 +130,14 @@ async function executeSyncNativeAutoMod(client) {
         }
 
         // Exclude users who currently have their protection paused
+        const activeUserIds = [];
         for (const id of protectedIdsSet) {
             if (config.allowProtectionToggle) {
-                const isToggledOff = await isProtectionToggledOff(client, id);
+                const isToggledOff = await isProtectionToggledOff(client, id, {syncAutoMod: false});
                 if (isToggledOff) continue;
             }
+            activeUserIds.push(id);
             keywords.push(`<@${id}>`);
-            keywords.push(`<@!${id}>`);
         }
 
         if (keywords.length === 0) {
@@ -149,6 +150,12 @@ async function executeSyncNativeAutoMod(client) {
         if (keywords.length > 1000) {
             client.logger.warn(localize('ping-protection', 'log-automod-keyword-limit'));
             keywords.splice(1000);
+        } else {
+            // Add legacy <@!id> nickname mention variants only while within Discord's 1000-entry limit
+            for (const id of activeUserIds) {
+                if (keywords.length >= 1000) break;
+                keywords.push(`<@!${id}>`);
+            }
         }
 
         const actions = [];
@@ -163,30 +170,66 @@ async function executeSyncNativeAutoMod(client) {
             actions.push({type: 2, metadata: {channel: alertChannelId}});
         }
 
-        const exactIgnoredChannels = (config.ignoredChannels || []).filter(channelId => {
+        function resolveExemptChannels(expandCategories = false) {
+            const result = new Set();
+            for (const channelId of config.ignoredChannels || []) {
+                const channel = guild.channels.cache.get(channelId);
+                if (!channel) continue;
+                if (expandCategories && channel.type === 4) {
+                    if (typeof guild.channels.cache.forEach === 'function') {
+                        guild.channels.cache.forEach(child => {
+                            if (child.parentId === channelId && child.type !== 4) {
+                                result.add(child.id);
+                            }
+                        });
+                    }
+                } else {
+                    result.add(channelId);
+                }
+            }
+            return [...result];
+        }
+
+        const hasCategoryExemption = (config.ignoredChannels || []).some(channelId => {
             const channel = guild.channels.cache.get(channelId);
-            return channel && channel.type !== 4;
+            return channel && channel.type === 4;
         });
 
-        const ruleData = {
-            name: 'Ping Protection System',
-            eventType: 1,
-            triggerType: 1,
-            triggerMetadata: {keywordFilter: keywords},
-            actions,
-            enabled: true,
-            exemptRoles: config.ignoredRoles || [],
-            exemptChannels: exactIgnoredChannels
-        };
+        function buildRuleData(exemptChannels) {
+            return {
+                name: 'Ping Protection System',
+                eventType: 1,
+                triggerType: 1,
+                triggerMetadata: {keywordFilter: keywords},
+                actions,
+                enabled: true,
+                exemptRoles: config.ignoredRoles || [],
+                exemptChannels
+            };
+        }
 
-        if (existingRule) {
-            await guild.autoModerationRules.edit(existingRule.id, ruleData);
-        } else {
-            await guild.autoModerationRules.create(ruleData);
+        async function saveRule(ruleData) {
+            if (existingRule) {
+                await guild.autoModerationRules.edit(existingRule.id, ruleData);
+            } else {
+                await guild.autoModerationRules.create(ruleData);
+            }
+        }
+
+        try {
+            await saveRule(buildRuleData(resolveExemptChannels(false)));
+        } catch (saveError) {
+            // Fall back to expanding category channels if Discord rejects category IDs directly in exempt_channels
+            if (saveError.code === 50035 && hasCategoryExemption) {
+                await saveRule(buildRuleData(resolveExemptChannels(true).slice(0, 50)));
+            } else {
+                throw saveError;
+            }
         }
     } catch (error) {
+        const details = error.rawError?.errors ? ` (${JSON.stringify(error.rawError.errors)})` : '';
         client.logger.error(localize('ping-protection', 'log-automod-sync-failed', {
-            e: error.message
+            e: `${error.message}${details}`
         }));
     }
 }
