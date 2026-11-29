@@ -93,6 +93,7 @@ function getWhitelistedChannelIds(channel) {
     const ids = new Set();
     if (channel.id) ids.add(channel.id);
     if (channel.parentId) ids.add(channel.parentId);
+    if (channel.parent?.parentId) ids.add(channel.parent.parentId);
     return [...ids];
 }
 

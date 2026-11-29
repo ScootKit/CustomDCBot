@@ -38,6 +38,14 @@ describe('isWhitelistedChannel', () => {
         })).toBe(true);
     });
 
+    test('matches thread by grandparent (category) id', () => {
+        expect(pp.isWhitelistedChannel(cfg, {
+            id: '999',
+            parentId: '888',
+            parent: {parentId: '200'}
+        })).toBe(true);
+    });
+
     test('numeric ids in config still match string channel ids', () => {
         expect(pp.isWhitelistedChannel({ignoredChannels: [100]}, {id: '100'})).toBe(true);
     });

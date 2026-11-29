@@ -44,3 +44,13 @@ test('the scheduled job re-runs retention and automod sync', async () => {
     expect(mockEnforce).toHaveBeenCalledTimes(1);
     expect(mockSync).toHaveBeenCalledTimes(1);
 });
+
+test('still runs automod sync on startup if enforceRetention throws', async () => {
+    mockEnforce.mockRejectedValueOnce(new Error('db fail'));
+    const client = {
+        jobs: [],
+        logger: {warn: jest.fn()}
+    };
+    await handler.run(client);
+    expect(mockSync).toHaveBeenCalledTimes(1);
+});
