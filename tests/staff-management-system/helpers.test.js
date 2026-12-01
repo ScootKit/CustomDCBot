@@ -1,6 +1,6 @@
 /*
  * Pure-logic tests for the staff-management-system helper functions exported
- * from staff-management.js:
+ * from core/localHelpers.js:
  *   - checkStaffPermissions(): admin shortcut, per-level role gating
  *     (staff/supervisor/management), and the no-member / no-roles defaults
  *   - parseDurationToDays(): parses "5d"/"2w"/"3m" duration strings to days,
@@ -19,7 +19,7 @@ const {
     getSafeChannelId,
     formatDuration,
     getIsoWeekNumber
-} = require('../../modules/staff-management-system/staff-management');
+} = require('../../modules/staff-management-system/core/localHelpers');
 
 function member(roleIds, {admin = false} = {}) {
     return {

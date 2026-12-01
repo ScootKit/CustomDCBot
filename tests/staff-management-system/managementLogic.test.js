@@ -29,7 +29,12 @@ jest.mock('../../src/functions/helpers', () => ({
     formatDiscordUserName: (u) => (u && u.tag) || 'user'
 }));
 
-const mgmt = require('../../modules/staff-management-system/staff-management');
+const mgmt = {
+    ...require('../../modules/staff-management-system/core/infractions'),
+    ...require('../../modules/staff-management-system/core/promotions'),
+    ...require('../../modules/staff-management-system/core/reviews'),
+    ...require('../../modules/staff-management-system/core/panels')
+};
 
 function makeUser(overrides = {}) {
     return {
