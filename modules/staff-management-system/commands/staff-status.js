@@ -860,7 +860,6 @@ module.exports.config = {
     description: localize('staff-management-system', 'cmd-desc-status'),
     usage: '/staff-status',
     type: 'slash',
-    defaultPermission: false,
     disabled: function (client) {
         return !client.configurations['staff-management-system']['status']?.enableStatusSystem;
     },

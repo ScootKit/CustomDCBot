@@ -2,6 +2,8 @@ const { MessageFlags, EmbedBuilder, ModalBuilder, TextInputBuilder, TextInputSty
 const { embedTypeV2 } = require('../../../src/functions/helpers');
 const { localize } = require('../../../src/functions/localize');
 const {
+    getConfig,
+    checkStaffPermissions,
     applyFooter,
     issueInfraction,
     getInfractionHistory,
@@ -37,6 +39,9 @@ async function handleProfileView(client, interaction, targetUser) {
     }
 
     const user = targetUser || interaction.user;
+    if (!canViewRecordsOf(interaction, user, client)) return interaction.editReply({
+        content: localize('staff-management-system', 'err-gen-no-perm')
+    });
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
     if (!member) return interaction.editReply({
         content: localize('staff-management-system', 'err-no-mem')
@@ -295,9 +300,25 @@ module.exports.autoComplete = {
     }
 };
 
+/**
+ * Whether the invoker may view the records of a target: supervisors for anyone, everybody for themselves
+ * @param {Object} i Interaction
+ * @param {Object} user Target user
+ * @param {Object} [client] Client, the interaction's by default
+ * @returns {boolean}
+ */
+function canViewRecordsOf(i, user, client = i.client) {
+    if (user && user.id === i.user.id) return true;
+    return checkStaffPermissions(i.member, getConfig(client, 'configuration'), 'supervisor');
+}
+
 module.exports.subcommands = {
     'panel': async (i) => {
         const user = i.options.getUser('user');
+        if (!canViewRecordsOf(i, user)) return i.reply({
+            content: localize('staff-management-system', 'err-gen-no-perm'),
+            flags: MessageFlags.Ephemeral
+        });
         const payload = await generateUserPanel(i.client, user);
         await i.reply({
             ...payload,
@@ -320,6 +341,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user');
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getInfractionHistory(i.client, i, user);
         },
         'void': async (i) => {
@@ -336,6 +361,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user');
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getPromotionHistory(i.client, i, user);
         }
     },
@@ -439,6 +468,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user') || i.user;
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getReviewHistory(i.client, i, user);
         }
     }
@@ -449,7 +482,6 @@ module.exports.config = {
     description: localize('staff-management-system', 'cmd-desc-smg'),
     usage: '/staff-management',
     type: 'slash',
-    defaultPermission: false,
     options: function (client) {
         const array = [];
 

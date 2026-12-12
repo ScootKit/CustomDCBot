@@ -18,7 +18,9 @@ const {
     parseDurationToDays,
     getSafeChannelId,
     formatDuration,
-    getIsoWeekNumber
+    getIsoWeekNumber,
+    chunkFieldLines,
+    buildMentionFields
 } = require('../../modules/staff-management-system/staff-management');
 
 function member(roleIds, {admin = false} = {}) {
@@ -143,5 +145,51 @@ describe('getIsoWeekNumber', () => {
 
     test('Dec 31 2020 belongs to ISO week 53', () => {
         expect(getIsoWeekNumber(new Date(Date.UTC(2020, 11, 31)))).toBe(53);
+    });
+});
+
+
+describe('chunkFieldLines', () => {
+    test('returns a single field when everything fits', () => {
+        expect(chunkFieldLines('Name', ['a', 'b'])).toEqual([{name: 'Name', value: 'a\nb'}]);
+    });
+
+    test('returns no fields for no items', () => {
+        expect(chunkFieldLines('Name', [])).toEqual([]);
+    });
+
+    test('splits at 1024 characters and numbers continuation fields', () => {
+        const lines = Array.from({length: 40}, () => 'x'.repeat(99));
+        const fields = chunkFieldLines('Name', lines);
+        expect(fields.length).toBeGreaterThan(1);
+        expect(fields[0].name).toBe('Name');
+        expect(fields[1].name).toBe('Name (2)');
+        for (const f of fields) expect(f.value.length).toBeLessThanOrEqual(1024);
+        expect(fields.map(f => f.value).join('\n').split('\n')).toHaveLength(40);
+    });
+
+    test('counts the separator and truncates a single oversized item', () => {
+        const fields = chunkFieldLines('Name', ['a'.repeat(1000), 'b'.repeat(30), 'c'.repeat(2000)], ', ');
+        expect(fields).toHaveLength(3);
+        expect(fields[2].value).toHaveLength(1024);
+    });
+});
+
+describe('buildMentionFields', () => {
+    test('shows the none placeholder for an empty list', () => {
+        expect(buildMentionFields('Name', [])).toEqual([{name: 'Name', value: 'staff-management-system.info-none'}]);
+    });
+
+    test('lists every mention comma separated when the list is short', () => {
+        expect(buildMentionFields('Name', [{id: '1'}, {id: '2'}])).toEqual([{name: 'Name', value: '<@1>, <@2>'}]);
+    });
+
+    test('caps long lists with a more-marker and never cuts a mention in half', () => {
+        const members = Array.from({length: 500}, (_, i) => ({id: String(100000000000000000 + i)}));
+        const fields = buildMentionFields('Name', members);
+        const joined = fields.map(f => f.value).join(', ');
+        expect(joined).toContain('ac-more');
+        expect(joined.match(/<@\d+>/g).every(m => m.length === 21)).toBe(true);
+        expect(fields.length).toBeLessThanOrEqual(2);
     });
 });

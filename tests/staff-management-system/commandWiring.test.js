@@ -69,6 +69,37 @@ beforeEach(() => {
     Object.values(mgmt).forEach(fn => typeof fn === 'function' && fn.mockClear?.());
 });
 
+describe('panel and infraction history permission', () => {
+    beforeEach(() => mgmt.checkStaffPermissions.mockReturnValue(false));
+    afterEach(() => mgmt.checkStaffPermissions.mockReturnValue(true));
+
+    test('panel denies a non-supervisor viewing someone else', async () => {
+        const i = makeInteraction({options: {user: {id: 'u1'}}});
+        await cmd.subcommands.panel(i);
+        expect(mgmt.generateUserPanel).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+    });
+
+    test('panel allows a non-supervisor viewing themselves', async () => {
+        const i = makeInteraction({options: {user: {id: 'mod'}}});
+        await cmd.subcommands.panel(i);
+        expect(mgmt.generateUserPanel).toHaveBeenCalled();
+    });
+
+    test('infraction.history denies a non-supervisor viewing someone else', async () => {
+        const i = makeInteraction({options: {user: {id: 'u1'}}});
+        await cmd.subcommands.infraction.history(i);
+        expect(mgmt.getInfractionHistory).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+    });
+
+    test('infraction.history allows a non-supervisor viewing themselves', async () => {
+        const i = makeInteraction({options: {user: {id: 'mod'}}});
+        await cmd.subcommands.infraction.history(i);
+        expect(mgmt.getInfractionHistory).toHaveBeenCalled();
+    });
+});
+
 describe('subcommand wiring', () => {
     test('panel renders the user panel ephemerally', async () => {
         const user = {id: 'u1'};

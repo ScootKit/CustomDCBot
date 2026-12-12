@@ -6,7 +6,7 @@
 const { ModalBuilder, TextInputBuilder, TextInputStyle, EmbedBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const { Op } = require('sequelize');
 const schedule = require('node-schedule');
-const {embedTypeV2, safeSetFooter, dateToDiscordTimestamp} = require('../../src/functions/helpers');
+const {embedTypeV2, embedTypeUntrusted, safeSetFooter, dateToDiscordTimestamp} = require('../../src/functions/helpers');
 const { localize } = require('../../src/functions/localize');
 
 // --- Local helpers ---
@@ -182,7 +182,7 @@ async function issueInfraction(client, interaction, targetMember, type, reason, 
             let template = config.infractionMessage;
 
             if (template && template.embeds && !template._schema) template._schema = 'v3';
-            let msgOpts = await embedTypeV2(template, placeholders);
+            let msgOpts = await embedTypeUntrusted(template, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts?.embeds?.length > 0) {
@@ -316,7 +316,7 @@ async function issueSuspension(client, interaction, targetMember, durationInput,
             let template = config.suspensionMessage;
 
             if (template && template.embeds && !template._schema) template._schema = 'v3';
-            let msgOpts = await embedTypeV2(template, placeholders);
+            let msgOpts = await embedTypeUntrusted(template, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts?.embeds?.length > 0) {
@@ -587,7 +587,7 @@ async function promoteUser(client, interaction, targetMember, newRole, reason) {
             }
 
             if (embedTemplate && embedTemplate.embeds && !embedTemplate._schema) embedTemplate._schema = 'v3';
-            let msgOpts = await embedTypeV2(embedTemplate, placeholders);
+            let msgOpts = await embedTypeUntrusted(embedTemplate, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts.embeds && msgOpts.embeds.length > 0) {
@@ -1344,6 +1344,49 @@ async function executeDataDeletion(client, targetId, dataType) {
     }
 }
 
+/**
+ * Splits items into embed fields that stay within Discord's 1024-character value limit
+ * @param {string} name Field name, repeated with a continuation marker on later fields
+ * @param {string[]} items Items to distribute
+ * @param {string} [separator='\n'] Text placed between items
+ * @returns {{name: string, value: string}[]}
+ */
+function chunkFieldLines(name, items, separator = '\n') {
+    const fields = [];
+    let current = '';
+    for (const item of items) {
+        if (current && current.length + separator.length + item.length > 1024) {
+            fields.push(current);
+            current = '';
+        }
+        current += (current ? separator : '') + item.slice(0, 1024);
+    }
+    if (current) fields.push(current);
+    return fields.map((value, idx) => ({name: idx === 0 ? name : `${name} (${idx + 1})`.slice(0, 256), value}));
+}
+
+const ACTIVITY_LIST_BUDGET = 1700;
+
+/**
+ * Builds the mention list fields of the activity check results, capped so three lists fit in one embed
+ * @param {string} name Field name
+ * @param {{id: string}[]} members Members to list
+ * @returns {{name: string, value: string}[]}
+ */
+function buildMentionFields(name, members) {
+    if (!members.length) return [{name, value: localize('staff-management-system', 'info-none')}];
+    const mentions = members.map(m => `<@${m.id}>`);
+    let used = 0;
+    let shown = 0;
+    while (shown < mentions.length && used + mentions[shown].length + 2 <= ACTIVITY_LIST_BUDGET) {
+        used += mentions[shown].length + 2;
+        shown++;
+    }
+    const items = mentions.slice(0, shown);
+    if (shown < mentions.length) items.push(localize('staff-management-system', 'ac-more', {count: mentions.length - shown}));
+    return chunkFieldLines(name, items, ', ');
+}
+
 // ---------- Activity Checks ----------
 async function startActivityCheck(client, interactionOrChannel, isAutomated = false) {
     const config = getConfig(client, 'activity-checks');
@@ -1515,30 +1558,9 @@ async function endActivityCheckProcess(client, activeCheck) {
         .setTitle(localize('staff-management-system', 'ac-res-title'))
         .setColor('Blurple')
         .addFields(
-            {
-                name: localize('staff-management-system', 'ac-f-res', {
-                    count: responded.length }
-                ),
-                value: responded.length
-                    ? responded.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            },
-            {
-                name: localize('staff-management-system', 'ac-f-fail', {
-                    count: failed.length
-                }),
-                value: failed.length
-                    ? failed.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            },
-            {
-                name: localize('staff-management-system', 'ac-f-exc', {
-                    count: exceptions.length
-                }),
-                value: exceptions.length
-                    ? exceptions.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            }
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-res', {count: responded.length}), responded),
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-fail', {count: failed.length}), failed),
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-exc', {count: exceptions.length}), exceptions)
         )
     );
 
@@ -1652,7 +1674,7 @@ async function submitReview(client, interaction, targetUser, stars, comment) {
     if (channelId) {
         const channel = interaction.guild.channels.cache.get(channelId);
         if (channel) {
-            let msgOpts = await embedTypeV2(config.ratingMessage, {
+            let msgOpts = await embedTypeUntrusted(config.ratingMessage, {
                 '%staff-mention%': targetUser.toString(),
                 '%reviewer-mention%': interaction.user.toString(),
                 '%stars%': '⭐'.repeat(stars),
@@ -1660,7 +1682,7 @@ async function submitReview(client, interaction, targetUser, stars, comment) {
                 '%comment%': comment,
                 '%staff-avatar%': targetUser.displayAvatarURL({dynamic: true}),
                 '%reviewer-avatar%': interaction.user.displayAvatarURL({dynamic: true})
-            });
+            }, ['%comment%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
             const sentMessage = await channel.send(msgOpts).catch(()=>{});
             if (sentMessage) await review.update({ messageUrl: sentMessage.url });
@@ -1770,5 +1792,7 @@ module.exports = {
     submitReview,
     getReviewHistory,
     generateReviewHistoryResponse,
-    getIsoWeekNumber
+    getIsoWeekNumber,
+    chunkFieldLines,
+    buildMentionFields
 };

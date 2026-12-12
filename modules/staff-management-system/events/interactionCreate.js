@@ -30,6 +30,23 @@ const { localize } = require('../../../src/functions/localize');
 const dutyHandlers = require('../commands/duty.js').buttonHandlers;
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 
+/**
+ * Rejects (ephemeral) when the invoker is neither a supervisor nor the record owner
+ * @param {Object} client Client
+ * @param {Object} interaction Interaction
+ * @param {string} targetId User whose records are shown
+ * @returns {Promise<boolean>} true when the interaction was rejected
+ */
+async function rejectUnlessMayView(client, interaction, targetId) {
+    if (targetId === interaction.user.id) return false;
+    if (checkStaffPermissions(interaction.member, getConfig(client, 'configuration'), 'supervisor')) return false;
+    await interaction.reply({
+        content: localize('staff-management-system', 'err-gen-no-perm'),
+        flags: MessageFlags.Ephemeral
+    });
+    return true;
+}
+
 module.exports.run = async (client, interaction) => {
     if (!client.botReadyAt) return;
     if (!interaction.guild || interaction.guild.id !== client.guildID) return;
@@ -79,6 +96,7 @@ module.exports.run = async (client, interaction) => {
 
         // ----- Review history pagination -----
         if (action === 'rev-page') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -108,6 +126,7 @@ module.exports.run = async (client, interaction) => {
 
         // ----- Promotion history pagination -----
         if (action === 'prom-hist') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -122,6 +141,7 @@ module.exports.run = async (client, interaction) => {
 
         // ----- Infraction history pagination -----
         if (action === 'inf-hist') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -137,6 +157,7 @@ module.exports.run = async (client, interaction) => {
         // ----- User panel dropdown -----
         if (interaction.customId.startsWith('staff-mgmt_panel-menu_')) {
             const targetId = interaction.customId.split('_')[2];
+            if (await rejectUnlessMayView(client, interaction, targetId)) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(targetId).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -331,6 +352,7 @@ module.exports.run = async (client, interaction) => {
             const parts = interaction.customId.split('_');
             const targetId = parts[2];
             const page = parseInt(parts[3], 10);
+            if (await rejectUnlessMayView(client, interaction, targetId)) return;
 
             const targetUser = await client.users.fetch(targetId).catch(() => null);
             if (!targetUser) return interaction.reply({

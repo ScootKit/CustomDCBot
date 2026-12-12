@@ -6,7 +6,8 @@ const {
     getSafeChannelId,
     formatDuration,
     buildPaginationRow,
-    checkStaffPermissions
+    checkStaffPermissions,
+    chunkFieldLines
 } = require('../staff-management');
 const { localize } = require('../../../src/functions/localize');
 
@@ -1129,7 +1130,7 @@ async function handleDutyAdminAddTimeButton(client, interaction) {
             .setCustomId('type')
             .setLabel(localize('staff-management-system', 'mod-add-type'))
             .setStyle(TextInputStyle.Short)
-            .setPlaceholder(dutyTypes.join(', '))
+            .setPlaceholder(localize('staff-management-system', 'ph-sel-type'))
             .setValue(dutyTypes[0])
             .setRequired(true)
         )
@@ -1399,10 +1400,7 @@ module.exports.subcommands = {
                     lines.push(`${index}. **<@${shift.userId}>** • ${formatDuration(elapsed)}${breakSuffix}`);
                     index++;
                 }
-                embed.addFields({
-                    name: `${type} (${grouped[type].length})`,
-                    value: lines.join('\n')
-                });
+                embed.addFields(chunkFieldLines(`${type} (${grouped[type].length})`, lines));
                 delete grouped[type];
             }
         }
@@ -1431,10 +1429,7 @@ module.exports.subcommands = {
                 index++;
             }
 
-            embed.addFields({
-                name: `${type} (${shifts.length}) [Legacy]`,
-                value: lines.join('\n')
-            });
+            embed.addFields(chunkFieldLines(`${type} (${shifts.length}) [Legacy]`, lines));
         }
         await i.editReply({
             embeds: [embed.toJSON()]
@@ -1473,7 +1468,6 @@ module.exports.config = {
     description: localize('staff-management-system', 'cmd-desc-duty'),
     usage: '/duty',
     type: 'slash',
-    defaultPermission: false,
     disabled: function (client) {
         return !client.configurations['staff-management-system']['shifts']?.enableShifts;
     },

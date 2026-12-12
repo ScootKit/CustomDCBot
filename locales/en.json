@@ -1236,6 +1236,7 @@
     "ac-f-res": "✅ Responded (%count)",
     "ac-f-fail": "❌ Failed (%count)",
     "ac-f-exc": "🛡️ Exceptions (%count)",
+    "ac-more": "+%count more",
     "log-ac-send-fail": "Failed to send activity check results message: %error",
     "err-not-mem": "❌ That is not a member.",
     "err-self-rate": "A good detective never investigates themselves. Neither do you.",
