@@ -31,7 +31,7 @@ jest.mock('node-schedule', () => ({
 }));
 
 const schedule = require('node-schedule');
-const mgmt = require('../../modules/staff-management-system/staff-management');
+const mgmt = require('../../modules/staff-management-system/core/activityChecks');
 
 function modelStub(methods = {}) {
     return {
@@ -237,6 +237,44 @@ describe('endActivityCheckProcess', () => {
         const fieldValues = embed.fields.map(f => f.value).join(' ');
         expect(fieldValues).toContain('<@responded1>');
         expect(fieldValues).toContain('<@failed1>');
+    });
+
+    test('keeps every field within Discord limits for a very large roster', async () => {
+        const activeCheck = {
+            id: 10,
+            channelId: 'ac-chan',
+            messageId: 'check-msg',
+            targetRoles: JSON.stringify(['staff']),
+            isAutomated: false,
+            initiatorId: 'mod',
+            update: jest.fn().mockResolvedValue()
+        };
+        const logChannel = {send: jest.fn().mockResolvedValue()};
+        const members = Array.from({length: 600}, (_, i) => ({
+            id: `1000000000000000${String(i).padStart(3, '0')}`,
+            user: {bot: false},
+            roles: {cache: {some: () => true}}
+        }));
+        const guild = {
+            channels: {cache: {get: jest.fn((id) => (id === 'ac-chan' ? {messages: {fetch: jest.fn().mockResolvedValue(null)}} : logChannel))}},
+            members: {cache: memberCollection(members)}
+        };
+        const client = makeClient({
+            ActivityCheckResponse: modelStub({findAll: jest.fn().mockResolvedValue(members.slice(0, 300).map(m => ({userId: m.id})))}),
+            StaffProfile: modelStub({findAll: jest.fn().mockResolvedValue([])})
+        }, {'activity-checks': {logChannel: 'log-chan'}});
+        client.guilds.cache.get = jest.fn().mockReturnValue(guild);
+
+        await mgmt.endActivityCheckProcess(client, activeCheck);
+        const embed = logChannel.send.mock.calls[0][0].embeds[0];
+        expect(embed.fields.length).toBeLessThanOrEqual(25);
+        for (const field of embed.fields) {
+            expect(field.value.length).toBeLessThanOrEqual(1024);
+            expect(field.name.length).toBeLessThanOrEqual(256);
+        }
+        const total = embed.title.length + embed.fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
+        expect(total).toBeLessThanOrEqual(6000);
+        expect(embed.fields.map(f => f.value).join(' ')).toContain('ac-more');
     });
 
     test('bails (only flips status) when there is no guild', async () => {

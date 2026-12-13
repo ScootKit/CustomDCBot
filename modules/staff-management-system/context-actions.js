@@ -10,11 +10,11 @@ const {
 const {localize} = require('../../src/functions/localize');
 const {
     getConfig,
-    checkStaffPermissions,
-    issueInfraction,
-    promoteUser,
-    submitReview
-} = require('./staff-management');
+    checkStaffPermissions
+} = require('./core/localHelpers');
+const { issueInfraction } = require('./core/infractions');
+const { promoteUser } = require('./core/promotions');
+const { submitReview } = require('./core/reviews');
 
 /*
  * Shared core for the staff-management USER context-menu commands. Each command is a thin adapter

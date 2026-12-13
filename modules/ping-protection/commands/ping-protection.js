@@ -185,6 +185,13 @@ module.exports.subcommands = {
 
 // Handles list subcommands
 async function listHandler(interaction, type) {
+    const hasPermission = interaction.member?.permissions.has('ModerateMembers') || interaction.member?.permissions.has('Administrator');
+    if (!hasPermission) {
+        return interaction.reply({
+            content: localize('ping-protection', 'no-permission'),
+            flags: MessageFlags.Ephemeral
+        });
+    }
     const config = interaction.client.configurations['ping-protection']['configuration'];
     const embed = new EmbedBuilder()
         .setColor('Green');
@@ -276,7 +283,6 @@ module.exports.config = {
     description: localize('ping-protection', 'cmd-desc-module'),
     usage: '/ping-protection',
     type: 'slash',
-    defaultPermission: false,
     options: function (client) {
         const array = [];
 

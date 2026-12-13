@@ -124,7 +124,7 @@ describe('LOA approve/deny permission gating', () => {
         });
         await handler.run(client, interaction);
         expect(interaction.reply).toHaveBeenCalledWith(
-            expect.objectContaining({content: 'staff-management-system.err-req-hndl(status=APPROVED)'})
+            expect.objectContaining({content: 'staff-management-system.err-req-hndl(status=staff-management-system.status-label-approved)'})
         );
     });
 });
@@ -212,5 +212,121 @@ describe('activity-check ac-respond', () => {
         expect(interaction.reply).toHaveBeenCalledWith(
             expect.objectContaining({content: 'staff-management-system.info-ac-alr-conf'})
         );
+    });
+});
+describe('panel and infraction history gating', () => {
+    const supervisor = {
+        permissions: {has: () => false},
+        roles: {cache: {some: (fn) => fn({id: 'sup'})}}
+    };
+
+    function panelMenu(targetId, extra = {}) {
+        return baseInteraction(`staff-mgmt_panel-menu_${targetId}`, {
+            values: ['overview'],
+            isStringSelectMenu: () => true,
+            ...extra
+        });
+    }
+
+    test('panel menu rejects a non-supervisor viewing someone else', async () => {
+        const client = baseClient({users: {fetch: jest.fn()}});
+        const interaction = panelMenu('other');
+        await handler.run(client, interaction);
+        expect(interaction.reply).toHaveBeenCalledWith(
+            expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'})
+        );
+        expect(interaction.deferUpdate).not.toHaveBeenCalled();
+        expect(client.users.fetch).not.toHaveBeenCalled();
+    });
+
+    test('panel menu lets a member open their own panel', async () => {
+        const client = baseClient({users: {fetch: jest.fn().mockResolvedValue(null)}});
+        const interaction = panelMenu('u1');
+        await handler.run(client, interaction);
+        expect(interaction.deferUpdate).toHaveBeenCalled();
+        expect(client.users.fetch).toHaveBeenCalledWith('u1');
+    });
+
+    const plainStaff = {
+        permissions: {has: () => false},
+        roles: {cache: {some: (fn) => fn({id: 'staff'})}}
+    };
+
+    test('a plain staff-role member is denied another user\'s panel menu, page buttons and history pages', async () => {
+        for (const customId of ['staff-mgmt_panel-menu_other', 'staff-mgmt_panel-inf_other_2', 'staff-mgmt_inf-hist_other_2']) {
+            const client = baseClient({users: {fetch: jest.fn()}});
+            const interaction = baseInteraction(customId, {member: plainStaff, values: ['overview'], isStringSelectMenu: () => true});
+            await handler.run(client, interaction);
+            expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+            expect(client.users.fetch).not.toHaveBeenCalled();
+        }
+    });
+
+    test('a plain staff-role member may use their own panel menu, page buttons and history pages', async () => {
+        for (const customId of ['staff-mgmt_panel-menu_u1', 'staff-mgmt_panel-inf_u1_2', 'staff-mgmt_inf-hist_u1_2']) {
+            const client = baseClient({users: {fetch: jest.fn().mockResolvedValue(null)}});
+            const interaction = baseInteraction(customId, {member: plainStaff, values: ['overview'], isStringSelectMenu: () => true});
+            await handler.run(client, interaction);
+            expect(client.users.fetch).toHaveBeenCalledWith('u1');
+        }
+    });
+
+    describe.each(['staff-mgmt_prom-hist', 'staff-mgmt_rev-page'])('%s pagination', (prefix) => {
+        const plainMember = {permissions: {has: () => false}, roles: {cache: {some: () => false}}};
+        const management = {permissions: {has: () => false}, roles: {cache: {some: (fn) => fn({id: 'mgmt'})}}};
+        const administrator = {permissions: {has: (p) => p === 'Administrator'}, roles: {cache: {some: () => false}}};
+
+        test.each([['a plain member', plainMember], ['a plain staff-role member', plainStaff]])('%s is denied another user\'s page', async (who, member) => {
+            const client = baseClient({users: {fetch: jest.fn()}});
+            const interaction = baseInteraction(`${prefix}_other_2`, {member});
+            await handler.run(client, interaction);
+            expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+            expect(interaction.deferUpdate).not.toHaveBeenCalled();
+            expect(client.users.fetch).not.toHaveBeenCalled();
+        });
+
+        test.each([['a supervisor', supervisor], ['management', management], ['an administrator', administrator]])('%s may page through another user\'s record', async (who, member) => {
+            const client = baseClient({users: {fetch: jest.fn().mockResolvedValue(null)}});
+            const interaction = baseInteraction(`${prefix}_other_2`, {member});
+            await handler.run(client, interaction);
+            expect(interaction.deferUpdate).toHaveBeenCalled();
+            expect(client.users.fetch).toHaveBeenCalledWith('other');
+        });
+
+        test.each([['a plain member', plainMember], ['a plain staff-role member', plainStaff]])('%s may page through their own record', async (who, member) => {
+            const client = baseClient({users: {fetch: jest.fn().mockResolvedValue(null)}});
+            const interaction = baseInteraction(`${prefix}_u1_2`, {member});
+            await handler.run(client, interaction);
+            expect(interaction.deferUpdate).toHaveBeenCalled();
+            expect(client.users.fetch).toHaveBeenCalledWith('u1');
+        });
+    });
+
+    test('panel menu lets a supervisor open someone else', async () => {
+        const client = baseClient({users: {fetch: jest.fn().mockResolvedValue(null)}});
+        const interaction = panelMenu('other', {member: supervisor});
+        await handler.run(client, interaction);
+        expect(interaction.deferUpdate).toHaveBeenCalled();
+        expect(client.users.fetch).toHaveBeenCalledWith('other');
+    });
+
+    test('inf-hist pagination rejects a non-supervisor viewing someone else', async () => {
+        const client = baseClient({users: {fetch: jest.fn()}});
+        const interaction = baseInteraction('staff-mgmt_inf-hist_other_2');
+        await handler.run(client, interaction);
+        expect(interaction.reply).toHaveBeenCalledWith(
+            expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'})
+        );
+        expect(client.users.fetch).not.toHaveBeenCalled();
+    });
+
+    test('panel page buttons reject a non-supervisor viewing someone else', async () => {
+        const client = baseClient({users: {fetch: jest.fn()}});
+        const interaction = baseInteraction('staff-mgmt_panel-inf_other_2');
+        await handler.run(client, interaction);
+        expect(interaction.reply).toHaveBeenCalledWith(
+            expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'})
+        );
+        expect(client.users.fetch).not.toHaveBeenCalled();
     });
 });

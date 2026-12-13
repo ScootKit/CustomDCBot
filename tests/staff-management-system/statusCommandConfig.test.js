@@ -104,3 +104,21 @@ describe('admin subcommand member guard', () => {
         }));
     });
 });
+
+describe('request options & list filter choices', () => {
+    test('loa.request and ra.request include optional start-date and note options and list includes scheduled', () => {
+        const opts = status.config.options(makeClient({
+            enableStatusSystem: true,
+            enableLoa: true,
+            enableRa: true
+        }));
+        for (const group of opts) {
+            const req = group.options.find(o => o.name === 'request');
+            const list = group.options.find(o => o.name === 'list');
+            expect(req.options.map(o => o.name)).toEqual(['duration', 'reason', 'start-date', 'note']);
+            expect(req.options.find(o => o.name === 'start-date').required).toBe(false);
+            expect(req.options.find(o => o.name === 'note').required).toBe(false);
+            expect(list.options[0].choices.map(c => c.value)).toEqual(['active', 'scheduled', 'expired', 'all']);
+        }
+    });
+});

@@ -23,13 +23,19 @@
 
 jest.mock('../../src/functions/helpers', () => ({
     embedTypeV2: jest.fn().mockResolvedValue({content: 'rendered'}),
+    embedTypeUntrusted: jest.fn().mockResolvedValue({content: 'rendered'}),
     safeSetFooter: jest.fn((embed) => embed),
     dateToDiscordTimestamp: jest.fn(() => '<t:0:F>'),
     disableModule: jest.fn(),
     formatDiscordUserName: (u) => (u && u.tag) || 'user'
 }));
 
-const mgmt = require('../../modules/staff-management-system/staff-management');
+const mgmt = {
+    ...require('../../modules/staff-management-system/core/infractions'),
+    ...require('../../modules/staff-management-system/core/promotions'),
+    ...require('../../modules/staff-management-system/core/reviews'),
+    ...require('../../modules/staff-management-system/core/panels')
+};
 
 function makeUser(overrides = {}) {
     return {

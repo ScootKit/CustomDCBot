@@ -15,27 +15,63 @@
  * command layer's plumbing.
  */
 
-jest.mock('../../modules/staff-management-system/staff-management', () => ({
+const mockLocalHelpers = {
     getConfig: (client, file) => client.configurations['staff-management-system'][file],
     applyFooter: (client, embed) => embed,
     checkStaffPermissions: jest.fn(() => true),
+    canViewRecordsOf: (i, user, client = i.client) => {
+        if (user && user.id === i.user.id) return true;
+        return mockLocalHelpers.checkStaffPermissions(i.member, mockLocalHelpers.getConfig(client, 'configuration'), 'supervisor');
+    }
+};
+
+const mockInfractions = {
     issueInfraction: jest.fn().mockResolvedValue(),
     issueSuspension: jest.fn().mockResolvedValue(),
     voidInfraction: jest.fn().mockResolvedValue(),
-    getInfractionHistory: jest.fn().mockResolvedValue(),
+    getInfractionHistory: jest.fn().mockResolvedValue()
+};
+
+const mockPromotions = {
     promoteUser: jest.fn().mockResolvedValue(),
-    getPromotionHistory: jest.fn().mockResolvedValue(),
+    getPromotionHistory: jest.fn().mockResolvedValue()
+};
+
+const mockPanels = {
     generateUserPanel: jest.fn().mockResolvedValue({
         embeds: [],
         components: []
-    }),
+    })
+};
+
+const { canManageChecks } = jest.requireActual('../../modules/staff-management-system/core/activityChecks');
+
+const mockActivityChecks = {
+    canManageChecks,
     startActivityCheck: jest.fn().mockResolvedValue(),
-    endActivityCheckProcess: jest.fn().mockResolvedValue(),
+    endActivityCheckProcess: jest.fn().mockResolvedValue()
+};
+
+const mockReviews = {
     submitReview: jest.fn().mockResolvedValue(),
     getReviewHistory: jest.fn().mockResolvedValue()
-}));
+};
 
-const mgmt = require('../../modules/staff-management-system/staff-management');
+jest.mock('../../modules/staff-management-system/core/localHelpers', () => mockLocalHelpers);
+jest.mock('../../modules/staff-management-system/core/infractions', () => mockInfractions);
+jest.mock('../../modules/staff-management-system/core/promotions', () => mockPromotions);
+jest.mock('../../modules/staff-management-system/core/panels', () => mockPanels);
+jest.mock('../../modules/staff-management-system/core/activityChecks', () => mockActivityChecks);
+jest.mock('../../modules/staff-management-system/core/reviews', () => mockReviews);
+
+const mgmt = {
+    ...mockLocalHelpers,
+    ...mockInfractions,
+    ...mockPromotions,
+    ...mockPanels,
+    ...mockActivityChecks,
+    ...mockReviews
+};
 const cmd = require('../../modules/staff-management-system/commands/staff-management');
 
 function makeInteraction(opts = {}) {
@@ -67,6 +103,37 @@ function makeInteraction(opts = {}) {
 
 beforeEach(() => {
     Object.values(mgmt).forEach(fn => typeof fn === 'function' && fn.mockClear?.());
+});
+
+describe('panel and infraction history permission', () => {
+    beforeEach(() => mgmt.checkStaffPermissions.mockReturnValue(false));
+    afterEach(() => mgmt.checkStaffPermissions.mockReturnValue(true));
+
+    test('panel denies a non-supervisor viewing someone else', async () => {
+        const i = makeInteraction({options: {user: {id: 'u1'}}});
+        await cmd.subcommands.panel(i);
+        expect(mgmt.generateUserPanel).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+    });
+
+    test('panel allows a non-supervisor viewing themselves', async () => {
+        const i = makeInteraction({options: {user: {id: 'mod'}}});
+        await cmd.subcommands.panel(i);
+        expect(mgmt.generateUserPanel).toHaveBeenCalled();
+    });
+
+    test('infraction.history denies a non-supervisor viewing someone else', async () => {
+        const i = makeInteraction({options: {user: {id: 'u1'}}});
+        await cmd.subcommands.infraction.history(i);
+        expect(mgmt.getInfractionHistory).not.toHaveBeenCalled();
+        expect(i.reply).toHaveBeenCalledWith(expect.objectContaining({content: 'staff-management-system.err-gen-no-perm'}));
+    });
+
+    test('infraction.history allows a non-supervisor viewing themselves', async () => {
+        const i = makeInteraction({options: {user: {id: 'mod'}}});
+        await cmd.subcommands.infraction.history(i);
+        expect(mgmt.getInfractionHistory).toHaveBeenCalled();
+    });
 });
 
 describe('subcommand wiring', () => {

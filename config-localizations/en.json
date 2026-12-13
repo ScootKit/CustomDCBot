@@ -3402,7 +3402,7 @@
   "staff-management-system": {
     "_module": {
       "humanReadableName": "Staff Management System",
-      "description": "A powerful, highly customizable staff management system designed to track activity, moderate personnel, and maintain detailed staff records seamlessly."
+      "description": "A powerful, highly customizable staff management system for community teams, designed to track activity, moderate personnel, and maintain detailed staff records seamlessly."
     },
     "configuration": {
       "description": "Configure the main staff roles and the default log channel.",
@@ -3924,6 +3924,12 @@
         },
         "logging": {
           "displayName": "Requests Log"
+        },
+        "reminders": {
+          "displayName": "Expiry Reminders"
+        },
+        "boards": {
+          "displayName": "Live Status Boards"
         }
       },
       "content": {
@@ -3974,6 +3980,54 @@
         "statusChangeLogChannel": {
           "humanName": "Status Change Log Channel",
           "description": "Channel where status changes are logged. By default this uses your main log channel, but you can set a separate channel here."
+        },
+        "enableExpiryReminder": {
+          "humanName": "Enable Expiry Reminder DMs",
+          "description": "If enabled, the bot sends a DM reminder to staff members a set number of hours before their LoA or RA expires."
+        },
+        "reminderHoursBefore": {
+          "humanName": "Reminder Hours Before Expiry",
+          "description": "How many hours before a status ends the reminder DM should be sent."
+        },
+        "expiryReminderMessage": {
+          "humanName": "Expiry Reminder DM Message",
+          "description": "The customizable DM message sent to the staff member before their LoA or RA expires.",
+          "params": {
+            "user": "Mention of the staff member",
+            "username": "Username of the staff member",
+            "type": "Status type (LoA or RA)",
+            "hours": "Configured reminder lead time in hours",
+            "start-date": "Discord timestamp when the status started",
+            "end-date": "Discord timestamp when the status ends",
+            "reason": "Reason provided for the status",
+            "note": "Additional note provided (or N/A)"
+          }
+        },
+        "loaBoardChannel": {
+          "humanName": "Live LoA Board Channel",
+          "description": "Channel where the live message listing staff currently on LoA is kept updated (with Request and View Status buttons). Leave empty to disable."
+        },
+        "loaBoardMessage": {
+          "humanName": "Live LoA Board Message",
+          "description": "Customizable message for the live LoA status board.",
+          "params": {
+            "list": "Formatted list of staff members currently on LoA",
+            "count": "Number of staff members currently on LoA",
+            "type": "Status type label (LoA)"
+          }
+        },
+        "raBoardChannel": {
+          "humanName": "Live RA Board Channel",
+          "description": "Channel where the live message listing staff currently on RA is kept updated (with Request and View Status buttons). Leave empty to disable."
+        },
+        "raBoardMessage": {
+          "humanName": "Live RA Board Message",
+          "description": "Customizable message for the live RA status board.",
+          "params": {
+            "list": "Formatted list of staff members currently on RA",
+            "count": "Number of staff members currently on RA",
+            "type": "Status type label (RA)"
+          }
         }
       }
     },

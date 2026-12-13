@@ -100,13 +100,34 @@ describe('staff-management-system models', () => {
         expect(options.tableName).toBe('staff_management_profiles');
     });
 
-    test('LoaRequest: required reason/dates, PENDING default status', () => {
+    test('LoaRequest: required reason/dates, PENDING default status, note & reminderSent', () => {
         const {attributes} = load('LoaRequest');
         expect(attributes.reason.allowNull).toBe(false);
         expect(attributes.startDate.allowNull).toBe(false);
         expect(attributes.endDate.allowNull).toBe(false);
         expect(attributes.status.defaultValue).toBe('PENDING');
         expect(attributes.approverId.allowNull).toBe(true);
+        expect(attributes.note.allowNull).toBe(true);
+        expect(attributes.reminderSent.defaultValue).toBe(false);
+        expect(attributes.logChannelId.allowNull).toBe(true);
+        expect(attributes.logMessageId.allowNull).toBe(true);
+    });
+
+    test('StatusListMessage: type PK, required channelId, messageId', () => {
+        const {
+            attributes,
+            options,
+            config
+        } = load('StatusListMessage');
+        expect(attributes.type.primaryKey).toBe(true);
+        expect(attributes.type.allowNull).toBe(false);
+        expect(attributes.channelId.allowNull).toBe(false);
+        expect(attributes.messageId.allowNull).toBe(true);
+        expect(options.tableName).toBe('staff_management_status_list_messages');
+        expect(config).toEqual({
+            name: 'StatusListMessage',
+            module: 'staff-management-system'
+        });
     });
 
     test('Promotion: newRole required, reason optional', () => {

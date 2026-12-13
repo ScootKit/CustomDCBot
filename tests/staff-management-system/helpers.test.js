@@ -1,6 +1,6 @@
 /*
  * Pure-logic tests for the staff-management-system helper functions exported
- * from staff-management.js:
+ * from core/localHelpers.js:
  *   - checkStaffPermissions(): admin shortcut, per-level role gating
  *     (staff/supervisor/management), and the no-member / no-roles defaults
  *   - parseDurationToDays(): parses "5d"/"2w"/"3m" duration strings to days,
@@ -16,10 +16,14 @@
 const {
     checkStaffPermissions,
     parseDurationToDays,
+    parseStartDateInput,
+    formatStatusLabel,
     getSafeChannelId,
     formatDuration,
-    getIsoWeekNumber
-} = require('../../modules/staff-management-system/staff-management');
+    getIsoWeekNumber,
+    chunkFieldLines,
+    buildMentionFields
+} = require('../../modules/staff-management-system/core/localHelpers');
 
 function member(roleIds, {admin = false} = {}) {
     return {
@@ -143,5 +147,102 @@ describe('getIsoWeekNumber', () => {
 
     test('Dec 31 2020 belongs to ISO week 53', () => {
         expect(getIsoWeekNumber(new Date(Date.UTC(2020, 11, 31)))).toBe(53);
+    });
+});
+
+
+describe('chunkFieldLines', () => {
+    test('returns a single field when everything fits', () => {
+        expect(chunkFieldLines('Name', ['a', 'b'])).toEqual([{name: 'Name', value: 'a\nb'}]);
+    });
+
+    test('returns no fields for no items', () => {
+        expect(chunkFieldLines('Name', [])).toEqual([]);
+    });
+
+    test('splits at 1024 characters and numbers continuation fields', () => {
+        const lines = Array.from({length: 40}, () => 'x'.repeat(99));
+        const fields = chunkFieldLines('Name', lines);
+        expect(fields.length).toBeGreaterThan(1);
+        expect(fields[0].name).toBe('Name');
+        expect(fields[1].name).toBe('Name (2)');
+        for (const f of fields) expect(f.value.length).toBeLessThanOrEqual(1024);
+        expect(fields.map(f => f.value).join('\n').split('\n')).toHaveLength(40);
+    });
+
+    test('counts the separator and truncates a single oversized item', () => {
+        const fields = chunkFieldLines('Name', ['a'.repeat(1000), 'b'.repeat(30), 'c'.repeat(2000)], ', ');
+        expect(fields).toHaveLength(3);
+        expect(fields[2].value).toHaveLength(1024);
+    });
+});
+
+describe('buildMentionFields', () => {
+    test('shows the none placeholder for an empty list', () => {
+        expect(buildMentionFields('Name', [])).toEqual([{name: 'Name', value: 'staff-management-system.info-none'}]);
+    });
+
+    test('lists every mention comma separated when the list is short', () => {
+        expect(buildMentionFields('Name', [{id: '1'}, {id: '2'}])).toEqual([{name: 'Name', value: '<@1>, <@2>'}]);
+    });
+
+    test('caps long lists with a more-marker and never cuts a mention in half', () => {
+        const members = Array.from({length: 500}, (_, i) => ({id: String(100000000000000000 + i)}));
+        const fields = buildMentionFields('Name', members);
+        const joined = fields.map(f => f.value).join(', ');
+        expect(joined).toContain('ac-more');
+        expect(joined.match(/<@\d+>/g).every(m => m.length === 21)).toBe(true);
+        expect(fields.length).toBeLessThanOrEqual(2);
+    });
+});
+
+describe('parseStartDateInput', () => {
+    const now = new Date(2026, 11, 13, 14, 30, 15, 0);
+
+    test('returns immediate now when omitted or blank', () => {
+        expect(parseStartDateInput(null, now)).toEqual({startDate: now, isFuture: false});
+        expect(parseStartDateInput('   ', now)).toEqual({startDate: now, isFuture: false});
+    });
+
+    test('rejects invalid formats and impossible calendar dates', () => {
+        expect(parseStartDateInput('2026-12-20', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('1-1-2027', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('31-02-2026', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('31-04-2026', now)).toEqual({error: 'err-invalid-start-date'});
+    });
+
+    test('rejects dates in the past', () => {
+        expect(parseStartDateInput('12-12-2026', now)).toEqual({error: 'err-past-start-date'});
+    });
+
+    test('treats today DD-MM-YYYY as starting immediately at request time', () => {
+        expect(parseStartDateInput('13-12-2026', now)).toEqual({startDate: now, isFuture: false});
+    });
+
+    test('preserves request time-of-day on future DD-MM-YYYY dates', () => {
+        const res = parseStartDateInput('25-12-2026', now);
+        expect(res.isFuture).toBe(true);
+        expect(res.startDate.getFullYear()).toBe(2026);
+        expect(res.startDate.getMonth()).toBe(11);
+        expect(res.startDate.getDate()).toBe(25);
+        expect(res.startDate.getHours()).toBe(14);
+        expect(res.startDate.getMinutes()).toBe(30);
+        expect(res.startDate.getSeconds()).toBe(15);
+    });
+});
+
+describe('formatStatusLabel', () => {
+    test('maps internal uppercase statuses to localized non-caps labels', () => {
+        expect(formatStatusLabel('PENDING')).toBe('staff-management-system.status-label-pending');
+        expect(formatStatusLabel('SCHEDULED')).toBe('staff-management-system.status-label-scheduled');
+        expect(formatStatusLabel('ACTIVE')).toBe('staff-management-system.status-label-active');
+        expect(formatStatusLabel('EXPIRED')).toBe('staff-management-system.status-label-expired');
+        expect(formatStatusLabel('ENDED_EARLY')).toBe('staff-management-system.status-label-ended-early');
+        expect(formatStatusLabel('CANCELLED')).toBe('staff-management-system.status-label-cancelled');
+        expect(formatStatusLabel('DENIED')).toBe('staff-management-system.status-label-denied');
+    });
+
+    test('title-cases unknown statuses without all-caps', () => {
+        expect(formatStatusLabel('SOME_CUSTOM_STATUS')).toBe('Some Custom Status');
     });
 });

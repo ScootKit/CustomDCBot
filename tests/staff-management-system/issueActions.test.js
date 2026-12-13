@@ -22,11 +22,18 @@ jest.mock('../../src/functions/helpers', () => ({
         content: '',
         embeds: []
     }),
+    embedTypeUntrusted: jest.fn().mockResolvedValue({
+        content: '',
+        embeds: []
+    }),
     safeSetFooter: jest.fn((embed) => embed),
     dateToDiscordTimestamp: jest.fn(() => '<t:0:F>')
 }));
 
-const mgmt = require('../../modules/staff-management-system/staff-management');
+const mgmt = {
+    ...require('../../modules/staff-management-system/core/infractions'),
+    ...require('../../modules/staff-management-system/core/promotions')
+};
 
 function modelStub(methods = {}) {
     return {

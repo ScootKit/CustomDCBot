@@ -2,9 +2,12 @@ const {
     getConfig,
     checkStaffPermissions,
     applyFooter,
-    generateReviewHistoryResponse,
-    generatePromotionHistoryResponse,
-    generateInfractionHistoryResponse,
+    canViewRecordsOf
+} = require('../core/localHelpers');
+const { generateReviewHistoryResponse } = require('../core/reviews');
+const { generatePromotionHistoryResponse } = require('../core/promotions');
+const { generateInfractionHistoryResponse } = require('../core/infractions');
+const {
     generateUserPanel,
     generatePanelInfractions,
     generatePanelPromotions,
@@ -15,20 +18,45 @@ const {
     generatePanelDeletion,
     executeDataDeletion,
     generatePanelSubpage
-} = require('../staff-management');
+} = require('../core/panels');
 const {
     handleStatusEnd,
-    scheduleStatusExpiry,
     handleStatusEndSubmit,
     handleStatusExtend,
     handleStatusExtendSubmit,
     handleStatusHistPage,
-    sendStatusDm,
-    logStatusChange
-} = require('../commands/staff-status.js');
+    handleStatusApproveButton,
+    handleStatusDenyButton,
+    handleStatusDenySubmit,
+    handleRequestCancel,
+    handleUserExtendButton,
+    handleUserExtendSubmit,
+    handleExtensionApprove,
+    handleExtensionDenyButton,
+    handleExtensionDenySubmit,
+    handleBoardRequestButton,
+    handleBoardRequestSubmit,
+    handleBoardViewButton
+} = require('../core/staffStatus');
 const { localize } = require('../../../src/functions/localize');
-const dutyHandlers = require('../commands/duty.js').buttonHandlers;
+const { buttonHandlers: dutyHandlers } = require('../core/duty');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
+
+/**
+ * Rejects (ephemeral) when the invoker is neither a supervisor nor the record owner
+ * @param {Object} client Client
+ * @param {Object} interaction Interaction
+ * @param {string} targetId User whose records are shown
+ * @returns {Promise<boolean>} true when the interaction was rejected
+ */
+async function rejectUnlessMayView(client, interaction, targetId) {
+    if (canViewRecordsOf(interaction, { id: targetId }, client)) return false;
+    await interaction.reply({
+        content: localize('staff-management-system', 'err-gen-no-perm'),
+        flags: MessageFlags.Ephemeral
+    });
+    return true;
+}
 
 module.exports.run = async (client, interaction) => {
     if (!client.botReadyAt) return;
@@ -79,6 +107,7 @@ module.exports.run = async (client, interaction) => {
 
         // ----- Review history pagination -----
         if (action === 'rev-page') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -103,11 +132,15 @@ module.exports.run = async (client, interaction) => {
             if (base === 'end-submit')    return handleStatusEndSubmit(client, interaction, type);
             if (base === 'extend')        return handleStatusExtend(interaction, type);
             if (base === 'extend-submit') return handleStatusExtendSubmit(client, interaction, type);
-            if (base === 'hist')          return handleStatusHistPage(client, interaction, type);
+            if (base === 'hist') {
+                if (await rejectUnlessMayView(client, interaction, parts[2])) return;
+                return handleStatusHistPage(client, interaction, type);
+            }
         }
 
         // ----- Promotion history pagination -----
         if (action === 'prom-hist') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -122,6 +155,7 @@ module.exports.run = async (client, interaction) => {
 
         // ----- Infraction history pagination -----
         if (action === 'inf-hist') {
+            if (await rejectUnlessMayView(client, interaction, parts[2])) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(parts[2]).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -137,6 +171,7 @@ module.exports.run = async (client, interaction) => {
         // ----- User panel dropdown -----
         if (interaction.customId.startsWith('staff-mgmt_panel-menu_')) {
             const targetId = interaction.customId.split('_')[2];
+            if (await rejectUnlessMayView(client, interaction, targetId)) return;
             await interaction.deferUpdate();
             const targetUser = await client.users.fetch(targetId).catch(() => null);
             if (!targetUser) return interaction.followUp({
@@ -331,6 +366,7 @@ module.exports.run = async (client, interaction) => {
             const parts = interaction.customId.split('_');
             const targetId = parts[2];
             const page = parseInt(parts[3], 10);
+            if (await rejectUnlessMayView(client, interaction, targetId)) return;
 
             const targetUser = await client.users.fetch(targetId).catch(() => null);
             if (!targetUser) return interaction.reply({
@@ -353,165 +389,22 @@ module.exports.run = async (client, interaction) => {
             }
         }
 
-        // ----- Status buttons -----
-        const LoARequest = client.models['staff-management-system']['LoaRequest'];
-        const StaffProfile = client.models['staff-management-system']['StaffProfile'];
-        const config = client.configurations['staff-management-system']['configuration'];
-        const statusConfig = client.configurations['staff-management-system']['status'];
+        // ----- Status buttons & modals -----
+        if (action === 'approve') return handleStatusApproveButton(client, interaction, parts[2]);
+        if (action === 'deny') return handleStatusDenyButton(client, interaction, parts[2]);
+        if (interaction.isModalSubmit() && action === 'loa-deny') return handleStatusDenySubmit(client, interaction, parts[2]);
 
-        if (action === 'approve' || action === 'deny') {
-            const isSupervisor = interaction.member.roles.cache.some(r => config.supervisorRoles.includes(r.id)) ||
-                                 interaction.member.roles.cache.some(r => config.managementRoles.includes(r.id)) ||
-                                 interaction.member.permissions.has('Administrator');
+        if (action === 'req-cancel') return handleRequestCancel(client, interaction);
+        if (action === 'req-ext') return handleUserExtendButton(client, interaction);
+        if (interaction.isModalSubmit() && action === 'req-ext-submit') return handleUserExtendSubmit(client, interaction);
 
-            if (!isSupervisor) return interaction.reply({
-                content: localize('staff-management-system', 'err-gen-no-perm'),
-                flags: MessageFlags.Ephemeral
-            });
+        if (action === 'ext-appr') return handleExtensionApprove(client, interaction);
+        if (action === 'ext-deny') return handleExtensionDenyButton(client, interaction);
+        if (interaction.isModalSubmit() && action === 'ext-deny-submit') return handleExtensionDenySubmit(client, interaction);
 
-            const request = await LoARequest.findByPk(parts[2]);
-            if (!request) return interaction.reply({
-                content: localize('staff-management-system', 'err-no-req'),
-                flags: MessageFlags.Ephemeral
-            });
-            if (request.status !== 'PENDING') return interaction.reply({
-                content: localize('staff-management-system', 'err-req-hndl', {status: request.status}),
-                flags: MessageFlags.Ephemeral
-            });
-
-            if (action === 'deny') {
-                const modal = new ModalBuilder()
-                .setCustomId(`staff-mgmt_loa-deny_${parts[2]}`)
-                .setTitle(localize('staff-management-system', 'mod-deny-req'));
-                modal.addComponents(
-                    new ActionRowBuilder()
-                    .addComponents(
-                        new TextInputBuilder()
-                        .setCustomId('reason')
-                        .setLabel(localize('staff-management-system', 'general-rsn'))
-                        .setStyle(TextInputStyle.Paragraph)
-                        .setRequired(true)
-                    )
-                );
-                return interaction.showModal(modal);
-            }
-
-            if (action === 'approve') {
-                await interaction.deferUpdate();
-                await request.update({
-                    status: 'APPROVED',
-                    approverId: interaction.user.id
-                });
-                await StaffProfile.upsert({
-                    userId: request.userId,
-                    activityStatus: request.type
-                });
-                scheduleStatusExpiry(client, request);
-
-                const member = await interaction.guild.members.fetch(request.userId).catch(() => null);
-                if (member) {
-                    const roleId = request.type === 'LOA'
-                        ? statusConfig.loaRole
-                    : statusConfig.raRole;
-                    if (roleId) await member.roles.add(roleId).catch(() => {});
-                    await sendStatusDm(member.user, request.type, 'approved', {
-                        approver: interaction.user.tag,
-                        endDate: request.endDate
-                    });
-                }
-
-                await logStatusChange(client, request.type, 'start', {
-                    userId: request.userId,
-                    startDate: request.startDate,
-                    endDate: request.endDate,
-                    reason: request.reason,
-                    approverId: interaction.user.id
-                });
-
-                const embed = EmbedBuilder
-                .from(interaction.message.embeds[0])
-                .setColor('Green')
-                    .addFields({
-                        name: localize('staff-management-system', 'general-stat'),
-                        value: localize('staff-management-system', 'req-appr-by', {
-                            user: interaction.user.tag
-                        })
-                });
-                return interaction.editReply({
-                    embeds: [embed.toJSON()],
-                    components: []
-                });
-            }
-        }
-
-        // ----- Deny modal submission -----
-        if (interaction.isModalSubmit() && action === 'loa-deny') {
-            const configuration = getConfig(client, 'configuration');
-
-            if (!checkStaffPermissions(interaction.member, configuration, 'supervisor')) {
-                return interaction.reply({
-                    content: localize('staff-management-system', 'err-gen-no-perm'),
-                    flags: MessageFlags.Ephemeral
-                });
-            }
-
-            const reason = interaction.fields.getTextInputValue('reason');
-            const request = await LoARequest.findByPk(parts[2]);
-            if (!request) {
-                return interaction.reply({
-                    content: localize('staff-management-system', 'err-no-req'),
-                    flags: MessageFlags.Ephemeral
-                });
-            }
-            if (request.status !== 'PENDING') {
-                return interaction.reply({
-                    content: localize('staff-management-system', 'err-req-hndl', {status: request.status}),
-                    flags: MessageFlags.Ephemeral
-                });
-            }
-
-            await request.update({
-                status: 'DENIED',
-                approverId: interaction.user.id,
-                rejectionReason: reason
-            });
-
-            const member = await interaction.guild.members.fetch(request.userId).catch(() => null);
-            if (member) {
-                await sendStatusDm(member.user, request.type, 'denied', {
-                    denier: interaction.user.tag,
-                    reason
-                });
-            }
-
-            const embed = EmbedBuilder
-                .from(interaction.message.embeds[0])
-                .setColor('Red')
-                .addFields(
-                    {
-                        name: localize('staff-management-system', 'general-stat'),
-                        value: localize('staff-management-system', 'req-deny-by', {
-                            user: interaction.user.tag
-                        })
-                    },
-                    {
-                        name: localize('staff-management-system', 'general-rsn'),
-                        value: reason
-                    }
-                );
-
-            await interaction.message.edit({
-                embeds: [embed.toJSON()],
-                components: []
-            }).catch(() => {});
-
-            return interaction.reply({
-                content: localize('staff-management-system', 'req-deny-by', {
-                    user: interaction.user.tag
-                }),
-                flags: MessageFlags.Ephemeral
-            });
-        }
+        if (action === 'board-req') return handleBoardRequestButton(client, interaction);
+        if (interaction.isModalSubmit() && action === 'board-req-submit') return handleBoardRequestSubmit(client, interaction);
+        if (action === 'board-view') return handleBoardViewButton(client, interaction);
 
         // ----- Profile edit submission -----
         if (interaction.isModalSubmit() && action === 'profile-edit') {

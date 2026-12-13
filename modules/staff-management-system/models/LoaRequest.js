@@ -39,6 +39,22 @@ module.exports = class StaffManagementLoaRequest extends Model {
             rejectionReason: {
                 type: DataTypes.TEXT,
                 allowNull: true
+            },
+            note: {
+                type: DataTypes.TEXT,
+                allowNull: true
+            },
+            reminderSent: {
+                type: DataTypes.BOOLEAN,
+                defaultValue: false
+            },
+            logChannelId: {
+                type: DataTypes.STRING,
+                allowNull: true
+            },
+            logMessageId: {
+                type: DataTypes.STRING,
+                allowNull: true
             }
         }, {
             tableName: 'staff_management_loa_requests',
