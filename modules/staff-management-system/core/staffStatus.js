@@ -55,8 +55,10 @@ function formatNote(note) {
 }
 
 function getApproverText(req) {
-    if (req.status === 'PENDING') return localize('staff-management-system', 'label-pending');
-    return req.approverId ? `<@${req.approverId}>` : localize('staff-management-system', 'label-auto');
+    if (req.status === 'PENDING') return localize('staff-management-system', 'label-na');
+    if (req.approverId) return `<@${req.approverId}>`;
+    if (req.status === 'CANCELLED') return localize('staff-management-system', 'label-na');
+    return localize('staff-management-system', 'label-auto');
 }
 
 function cancelStatusJobs(requestId) {

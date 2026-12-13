@@ -383,6 +383,39 @@ describe('handleStatusView', () => {
             'staff-mgmt_loa-hist_u_1'
         ]);
     });
+
+    test('renders N/A for Approved by when request is still PENDING', async () => {
+        const start = new Date();
+        const end = new Date(start.getTime() + 2 * 86400000);
+        const request = {
+            id: 23,
+            status: 'PENDING',
+            startDate: start,
+            endDate: end,
+            reason: 'family',
+            note: null,
+            approverId: null
+        };
+        const client = makeClient({
+            LoaRequest: modelStub({
+                findOne: jest.fn().mockResolvedValue(request),
+                count: jest.fn().mockResolvedValue(1)
+            })
+        });
+        const user = {
+            id: 'u',
+            username: 'U',
+            displayAvatarURL: () => 'https://cdn.example/a.png'
+        };
+        const interaction = {
+            user,
+            editReply: jest.fn().mockResolvedValue()
+        };
+        await status.handleStatusView(client, interaction, 'LOA', user);
+        const payload = interaction.editReply.mock.calls[0][0];
+        const approverField = payload.embeds[0].fields.find(f => f.name.includes('label-appr-by'));
+        expect(approverField.value).toBe('staff-management-system.label-na');
+    });
 });
 
 describe('handleStatusList', () => {

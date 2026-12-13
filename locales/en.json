@@ -1225,7 +1225,6 @@
     "label-na": "N/A",
     "label-note": "Additional Note",
     "label-duration": "Duration",
-    "label-pending": "Pending",
     "view-status-title": "%label Status - %username",
     "view-status-desc": "**Current Status:** %status\n**Total %label Requests:** %historyCount",
     "btn-cancel-req": "Cancel Request",
