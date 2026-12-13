@@ -1,21 +1,61 @@
 const schedule = require('node-schedule');
-const { localize } = require('../../../src/functions/localize');
 const { Op } = require('sequelize');
-const {scheduleStatusExpiry} = require('../core/staffStatus');
+const { localize } = require('../../../src/functions/localize');
+const { registerProtectedMessageProvider } = require('../../../src/functions/protectedMessages');
+const {
+    OPEN_DB_STATUSES,
+    activateStatusRequest,
+    expireStatusRequest,
+    scheduleStatusStart,
+    scheduleStatusReminder,
+    scheduleStatusExpiry,
+    updateAllStatusBoards
+} = require('../core/staffStatus');
 const { initActivityCheckAutomation } = require('../core/activityChecks');
 const suspension_check_job = 'staff-management-checks';
+
+registerProtectedMessageProvider(async (client) => {
+    const StatusListMessage = client.models?.['staff-management-system']?.['StatusListMessage'];
+    if (!StatusListMessage) return [];
+    const rows = await StatusListMessage.findAll({ attributes: ['channelId', 'messageId'] });
+    return rows
+        .filter(r => r.channelId && r.messageId)
+        .map(r => ({ channelId: r.channelId, messageId: r.messageId }));
+});
 
 module.exports.run = async (client) => {
     const guild = client.guilds.cache.get(client.guildID);
     try {
         const LoaRequest = client.models['staff-management-system']['LoaRequest'];
-        const activeRequests = await LoaRequest.findAll({
-            where: { status: 'APPROVED' }
+        const openRequests = await LoaRequest.findAll({
+            where: {
+                status: { [Op.in]: OPEN_DB_STATUSES.filter(s => s !== 'PENDING') }
+            }
         });
 
-        for (const req of activeRequests) {
-            scheduleStatusExpiry(client, req);
+        const now = new Date();
+        for (const req of openRequests) {
+            if (new Date(req.endDate) <= now) {
+                await expireStatusRequest(client, req);
+            } else if (req.status === 'SCHEDULED' && new Date(req.startDate) <= now) {
+                await activateStatusRequest(client, req);
+            } else if (req.status === 'SCHEDULED') {
+                scheduleStatusStart(client, req);
+                scheduleStatusExpiry(client, req);
+            } else {
+                if (req.status === 'APPROVED') await req.update({ status: 'ACTIVE' });
+                scheduleStatusReminder(client, req);
+                scheduleStatusExpiry(client, req);
+            }
         }
+    } catch (e) {
+        client.logger.error(localize('staff-management-system', 'log-sched-fail', {
+            error: e.message
+        }));
+    }
+
+    try {
+        await updateAllStatusBoards(client);
     } catch (e) {
         client.logger.error(localize('staff-management-system', 'log-sched-fail', {
             error: e.message

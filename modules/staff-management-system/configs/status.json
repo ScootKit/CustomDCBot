@@ -22,6 +22,16 @@
       "id": "logging",
       "icon": "fa-solid fa-clipboard-list",
       "displayName": "Requests Log"
+    },
+    {
+      "id": "reminders",
+      "icon": "fa-solid fa-bell",
+      "displayName": "Expiry Reminders"
+    },
+    {
+      "id": "boards",
+      "icon": "fa-solid fa-clipboard-user",
+      "displayName": "Live Status Boards"
     }
   ],
   "content": [
@@ -142,6 +152,184 @@
       ],
       "default": "",
       "dependsOn": "logStatusChanges"
+    },
+    {
+      "name": "enableExpiryReminder",
+      "category": "reminders",
+      "humanName": "Enable Expiry Reminder DMs",
+      "description": "If enabled, the bot sends a DM reminder to staff members a set number of hours before their LoA or RA expires.",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "reminderHoursBefore",
+      "category": "reminders",
+      "humanName": "Reminder Hours Before Expiry",
+      "description": "How many hours before a status ends the reminder DM should be sent.",
+      "type": "integer",
+      "default": 24,
+      "minValue": 1,
+      "maxValue": 168,
+      "dependsOn": "enableExpiryReminder"
+    },
+    {
+      "name": "expiryReminderMessage",
+      "category": "reminders",
+      "humanName": "Expiry Reminder DM Message",
+      "description": "The customizable DM message sent to the staff member before their LoA or RA expires.",
+      "type": "string",
+      "allowEmbed": true,
+      "dependsOn": "enableExpiryReminder",
+      "params": [
+        {
+          "name": "user",
+          "description": "Mention of the staff member"
+        },
+        {
+          "name": "username",
+          "description": "Username of the staff member"
+        },
+        {
+          "name": "type",
+          "description": "Status type (LoA or RA)"
+        },
+        {
+          "name": "hours",
+          "description": "Configured reminder lead time in hours"
+        },
+        {
+          "name": "start-date",
+          "description": "Discord timestamp when the status started"
+        },
+        {
+          "name": "end-date",
+          "description": "Discord timestamp when the status ends"
+        },
+        {
+          "name": "reason",
+          "description": "Reason provided for the status"
+        },
+        {
+          "name": "note",
+          "description": "Additional note provided (or N/A)"
+        }
+      ],
+      "default": {
+        "_schema": "v3",
+        "embeds": [
+          {
+            "title": "⏰ Your %type% is ending soon",
+            "description": "Hi %user%, this is a reminder that your **%type%** will end at %end-date% (reminder sent %hours% hour(s) in advance).",
+            "color": "#f1c40f",
+            "fields": [
+              {
+                "name": "Reason",
+                "value": "%reason%",
+                "inline": true
+              },
+              {
+                "name": "Additional Note",
+                "value": "%note%",
+                "inline": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "loaBoardChannel",
+      "category": "boards",
+      "humanName": "Live LoA Board Channel",
+      "description": "Channel where the live message listing staff currently on LoA is kept updated (with Request and View Status buttons). Leave empty to disable.",
+      "type": "channelID",
+      "allowNull": true,
+      "channelTypes": [
+        "GUILD_TEXT",
+        "GUILD_NEWS"
+      ],
+      "default": "",
+      "dependsOn": "enableLoa"
+    },
+    {
+      "name": "loaBoardMessage",
+      "category": "boards",
+      "humanName": "Live LoA Board Message",
+      "description": "Customizable message for the live LoA status board.",
+      "type": "string",
+      "allowEmbed": true,
+      "dependsOn": "enableLoa",
+      "params": [
+        {
+          "name": "list",
+          "description": "Formatted list of staff members currently on LoA"
+        },
+        {
+          "name": "count",
+          "description": "Number of staff members currently on LoA"
+        },
+        {
+          "name": "type",
+          "description": "Status type label (LoA)"
+        }
+      ],
+      "default": {
+        "_schema": "v3",
+        "embeds": [
+          {
+            "title": "🌙 Staff Currently on LoA (%count%)",
+            "description": "%list%\n\nUse the buttons below to request a Leave of Absence or view your current status.",
+            "color": "#2ecc71"
+          }
+        ]
+      }
+    },
+    {
+      "name": "raBoardChannel",
+      "category": "boards",
+      "humanName": "Live RA Board Channel",
+      "description": "Channel where the live message listing staff currently on RA is kept updated (with Request and View Status buttons). Leave empty to disable.",
+      "type": "channelID",
+      "allowNull": true,
+      "channelTypes": [
+        "GUILD_TEXT",
+        "GUILD_NEWS"
+      ],
+      "default": "",
+      "dependsOn": "enableRa"
+    },
+    {
+      "name": "raBoardMessage",
+      "category": "boards",
+      "humanName": "Live RA Board Message",
+      "description": "Customizable message for the live RA status board.",
+      "type": "string",
+      "allowEmbed": true,
+      "dependsOn": "enableRa",
+      "params": [
+        {
+          "name": "list",
+          "description": "Formatted list of staff members currently on RA"
+        },
+        {
+          "name": "count",
+          "description": "Number of staff members currently on RA"
+        },
+        {
+          "name": "type",
+          "description": "Status type label (RA)"
+        }
+      ],
+      "default": {
+        "_schema": "v3",
+        "embeds": [
+          {
+            "title": "⛱️ Staff Currently on RA (%count%)",
+            "description": "%list%\n\nUse the buttons below to request Reduced Activity or view your current status.",
+            "color": "#e67e22"
+          }
+        ]
+      }
     }
   ]
 }

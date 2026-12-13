@@ -16,6 +16,8 @@
 const {
     checkStaffPermissions,
     parseDurationToDays,
+    parseStartDateInput,
+    formatStatusLabel,
     getSafeChannelId,
     formatDuration,
     getIsoWeekNumber,
@@ -191,5 +193,56 @@ describe('buildMentionFields', () => {
         expect(joined).toContain('ac-more');
         expect(joined.match(/<@\d+>/g).every(m => m.length === 21)).toBe(true);
         expect(fields.length).toBeLessThanOrEqual(2);
+    });
+});
+
+describe('parseStartDateInput', () => {
+    const now = new Date(2026, 11, 13, 14, 30, 15, 0);
+
+    test('returns immediate now when omitted or blank', () => {
+        expect(parseStartDateInput(null, now)).toEqual({startDate: now, isFuture: false});
+        expect(parseStartDateInput('   ', now)).toEqual({startDate: now, isFuture: false});
+    });
+
+    test('rejects invalid formats and impossible calendar dates', () => {
+        expect(parseStartDateInput('2026-12-20', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('1-1-2027', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('31-02-2026', now)).toEqual({error: 'err-invalid-start-date'});
+        expect(parseStartDateInput('31-04-2026', now)).toEqual({error: 'err-invalid-start-date'});
+    });
+
+    test('rejects dates in the past', () => {
+        expect(parseStartDateInput('12-12-2026', now)).toEqual({error: 'err-past-start-date'});
+    });
+
+    test('treats today DD-MM-YYYY as starting immediately at request time', () => {
+        expect(parseStartDateInput('13-12-2026', now)).toEqual({startDate: now, isFuture: false});
+    });
+
+    test('preserves request time-of-day on future DD-MM-YYYY dates', () => {
+        const res = parseStartDateInput('25-12-2026', now);
+        expect(res.isFuture).toBe(true);
+        expect(res.startDate.getFullYear()).toBe(2026);
+        expect(res.startDate.getMonth()).toBe(11);
+        expect(res.startDate.getDate()).toBe(25);
+        expect(res.startDate.getHours()).toBe(14);
+        expect(res.startDate.getMinutes()).toBe(30);
+        expect(res.startDate.getSeconds()).toBe(15);
+    });
+});
+
+describe('formatStatusLabel', () => {
+    test('maps internal uppercase statuses to localized non-caps labels', () => {
+        expect(formatStatusLabel('PENDING')).toBe('staff-management-system.status-label-pending');
+        expect(formatStatusLabel('SCHEDULED')).toBe('staff-management-system.status-label-scheduled');
+        expect(formatStatusLabel('ACTIVE')).toBe('staff-management-system.status-label-active');
+        expect(formatStatusLabel('EXPIRED')).toBe('staff-management-system.status-label-expired');
+        expect(formatStatusLabel('ENDED_EARLY')).toBe('staff-management-system.status-label-ended-early');
+        expect(formatStatusLabel('CANCELLED')).toBe('staff-management-system.status-label-cancelled');
+        expect(formatStatusLabel('DENIED')).toBe('staff-management-system.status-label-denied');
+    });
+
+    test('title-cases unknown statuses without all-caps', () => {
+        expect(formatStatusLabel('SOME_CUSTOM_STATUS')).toBe('Some Custom Status');
     });
 });

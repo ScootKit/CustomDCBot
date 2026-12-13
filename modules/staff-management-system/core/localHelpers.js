@@ -180,10 +180,66 @@ function buildMentionFields(name, members) {
     return chunkFieldLines(name, items, ', ');
 }
 
+function parseStartDateInput(input, now = new Date()) {
+    if (!input || !String(input).trim()) {
+        return { startDate: new Date(now.getTime()), isFuture: false };
+    }
+    const match = String(input).trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if (!match) return { error: 'err-invalid-start-date' };
+
+    const dd = parseInt(match[1], 10);
+    const mm = parseInt(match[2], 10);
+    const yyyy = parseInt(match[3], 10);
+    const candidate = new Date(
+        yyyy,
+        mm - 1,
+        dd,
+        now.getHours(),
+        now.getMinutes(),
+        now.getSeconds(),
+        now.getMilliseconds()
+    );
+    if (
+        candidate.getFullYear() !== yyyy ||
+        candidate.getMonth() !== mm - 1 ||
+        candidate.getDate() !== dd
+    ) {
+        return { error: 'err-invalid-start-date' };
+    }
+
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const candStart = new Date(yyyy, mm - 1, dd).getTime();
+    if (candStart < todayStart) return { error: 'err-past-start-date' };
+    if (candStart === todayStart) return { startDate: new Date(now.getTime()), isFuture: false };
+    return { startDate: candidate, isFuture: true };
+}
+
+function formatStatusLabel(status) {
+    if (!status) return '';
+    switch (status) {
+        case 'PENDING': return localize('staff-management-system', 'status-label-pending');
+        case 'SCHEDULED': return localize('staff-management-system', 'status-label-scheduled');
+        case 'ACTIVE': return localize('staff-management-system', 'status-label-active');
+        case 'APPROVED': return localize('staff-management-system', 'status-label-approved');
+        case 'EXPIRED': return localize('staff-management-system', 'status-label-expired');
+        case 'ENDED_EARLY': return localize('staff-management-system', 'status-label-ended-early');
+        case 'ENDED': return localize('staff-management-system', 'status-label-ended');
+        case 'CANCELLED': return localize('staff-management-system', 'status-label-cancelled');
+        case 'DENIED': return localize('staff-management-system', 'status-label-denied');
+        default:
+            return String(status)
+                .toLowerCase()
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+}
+
 module.exports = {
     getConfig,
     getSafeChannelId,
     parseDurationToDays,
+    parseStartDateInput,
+    formatStatusLabel,
     applyFooter,
     formatRoleMentions,
     checkStaffPermissions,

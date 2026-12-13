@@ -19,7 +19,8 @@ const {
     getConfig,
     applyFooter,
     buildPaginationRow,
-    formatDuration
+    formatDuration,
+    formatStatusLabel
 } = require('./localHelpers');
 
 // ---------- User Panel ----------
@@ -294,10 +295,10 @@ async function generatePanelStatus(client, targetUser, page = 1) {
         ? 0
         : 3 + ((page - 2) * 5);
 
-    const activeStatus = allStatuses.find(s => ['APPROVED', 'PENDING'].includes(s.status) && new Date(s.endDate) > new Date());
+    const activeStatus = allStatuses.find(s => ['ACTIVE', 'SCHEDULED', 'PENDING', 'APPROVED'].includes(s.status) && new Date(s.endDate) > new Date());
     let activeText = localize('staff-management-system', 'info-none');
     if (activeStatus) {
-        activeText = `**${activeStatus.type}** (${activeStatus.status})\n${localize('staff-management-system', 'label-end')}: ${dateToDiscordTimestamp(activeStatus.endDate, 'R')}`;
+        activeText = `**${activeStatus.type}** (${formatStatusLabel(activeStatus.status)})\n${localize('staff-management-system', 'label-end')}: ${dateToDiscordTimestamp(activeStatus.endDate, 'R')}`;
     }
 
     const embed = applyFooter(client, new EmbedBuilder()
@@ -321,12 +322,24 @@ async function generatePanelStatus(client, targetUser, page = 1) {
     if (rows.length === 0) desc = desc + localize('staff-management-system', 'p-no-hist');
     else {
         const icons = {
+            ACTIVE: '✅',
+            SCHEDULED: '🗓️',
             APPROVED: '✅',
             DENIED: '❌',
+            EXPIRED: '⌛',
+            ENDED_EARLY: '⏹️',
             ENDED: '⏹️',
+            CANCELLED: '🚫',
             PENDING: '🕐'
         };
-        desc = desc + rows.map(r => `**${icons[r.status] || '❓'} ${r.type} - ${r.status}**\n**${localize('staff-management-system', 'general-start')}:** ${dateToDiscordTimestamp(r.startDate, 'D')}\n**${localize('staff-management-system', 'general-end')}:** ${dateToDiscordTimestamp(r.endDate, 'D')}\n**${localize('staff-management-system', 'general-rsn')}:** ${r.reason}`).join('\n\n');
+        desc = desc + rows.map(r => {
+            const noteText = r.note && String(r.note).trim() ? String(r.note).trim() : localize('staff-management-system', 'label-na');
+            return `**${icons[r.status] || '❓'} ${r.type} - ${formatStatusLabel(r.status)}**\n` +
+                `**${localize('staff-management-system', 'general-start')}:** ${dateToDiscordTimestamp(r.startDate, 'D')}\n` +
+                `**${localize('staff-management-system', 'general-end')}:** ${dateToDiscordTimestamp(r.endDate, 'D')}\n` +
+                `**${localize('staff-management-system', 'general-rsn')}:** ${r.reason}\n` +
+                `**${localize('staff-management-system', 'label-note')}:** ${noteText}`;
+        }).join('\n\n');
     }
 
     embed.setDescription(desc);

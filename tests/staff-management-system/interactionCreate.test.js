@@ -124,7 +124,7 @@ describe('LOA approve/deny permission gating', () => {
         });
         await handler.run(client, interaction);
         expect(interaction.reply).toHaveBeenCalledWith(
-            expect.objectContaining({content: 'staff-management-system.err-req-hndl(status=APPROVED)'})
+            expect.objectContaining({content: 'staff-management-system.err-req-hndl(status=staff-management-system.status-label-approved)'})
         );
     });
 });
