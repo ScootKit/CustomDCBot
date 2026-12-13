@@ -26,6 +26,7 @@ jest.mock('../../modules/ping-protection/core/toggle', () => ({
     isProtectionToggledOff: (...a) => mockIsToggledOff(...a)
 }));
 
+const {MessageFlags} = require('discord.js');
 const command = require('../../modules/ping-protection/commands/ping-protection');
 
 function makeInteraction({
@@ -285,5 +286,37 @@ describe('list subcommands', () => {
         expect(values).toContain('<@&r1>');
         expect(values).toContain('<#c1>');
         expect(values).toContain('<@u1>');
+    });
+
+    describe.each(['protected', 'whitelisted'])('list %s permission', (sub) => {
+        const config = {protectedUsers: ['u1'], protectedRoles: ['r1'], ignoredRoles: ['r1'], ignoredChannels: ['c1'], ignoredUsers: ['u1']};
+
+        test('a plain member is told they lack permission and sees no list', async () => {
+            const interaction = makeInteraction({group: 'list', sub, config, permissions: []});
+            await runCommand(interaction);
+            expect(interaction.reply).toHaveBeenCalledTimes(1);
+            const reply = interaction.reply.mock.calls[0][0];
+            expect(reply.content).toBe('ping-protection.no-permission');
+            expect(reply.embeds).toBeUndefined();
+            expect(reply.flags).toBe(MessageFlags.Ephemeral);
+        });
+
+        test('a member with only unrelated permissions is denied as well', async () => {
+            const interaction = makeInteraction({group: 'list', sub, config, permissions: ['ManageGuild', 'KickMembers']});
+            await runCommand(interaction);
+            expect(interaction.reply.mock.calls[0][0].content).toBe('ping-protection.no-permission');
+        });
+
+        test.each([['a moderator', 'ModerateMembers'], ['an administrator', 'Administrator']])('%s sees the list', async (who, permission) => {
+            const interaction = makeInteraction({group: 'list', sub, config, permissions: [permission]});
+            await runCommand(interaction);
+            const reply = interaction.reply.mock.calls[0][0];
+            expect(reply.content).toBeUndefined();
+            expect(reply.embeds).toHaveLength(1);
+        });
+    });
+
+    test('the command no longer carries the dead defaultPermission flag', () => {
+        expect(command.config).not.toHaveProperty('defaultPermission');
     });
 });

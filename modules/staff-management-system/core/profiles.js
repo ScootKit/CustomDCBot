@@ -13,6 +13,7 @@ const {
 } = require('discord.js');
 const { embedTypeV2 } = require('../../../src/functions/helpers');
 const { localize } = require('../../../src/functions/localize');
+const { canViewRecordsOf } = require('./localHelpers');
 
 async function handleProfileView(client, interaction, targetUser) {
     const config = client.configurations['staff-management-system']['profiles'];
@@ -27,6 +28,9 @@ async function handleProfileView(client, interaction, targetUser) {
     }
 
     const user = targetUser || interaction.user;
+    if (!canViewRecordsOf(interaction, user, client)) return interaction.editReply({
+        content: localize('staff-management-system', 'err-gen-no-perm')
+    });
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
     if (!member) return interaction.editReply({
         content: localize('staff-management-system', 'err-no-mem')

@@ -29,6 +29,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const centra = require('centra');
 const {client} = require('../../main');
+const {untrustedTextMentions} = require('./untrustedMentions');
 
 const PRIVATEBIN_BASE_URL = 'https://paste.scootkit.com';
 const PRIVATEBIN_PBKDF2_ITERATIONS = 100000;
@@ -734,6 +735,27 @@ function embedTypeSchemaV4(input, args = {}, optionsToKeep = {}, mergeComponents
 }
 
 module.exports.embedType = embedType;
+
+/**
+ * embedTypeV2 for a message whose args hold text from members: only mentions that the message rendered with the
+ * `untrusted` args left empty also has can ping.
+ * @param {(String|Object)} input Template
+ * @param {Object} args Placeholders
+ * @param {String[]} untrusted Keys of the args that hold untrusted text
+ * @param {Object} [optionsToKeep] Message options to keep
+ * @param {Array} [mergeComponentsRows] Rows merged with the template's rows
+ * @returns {Promise<Object>} Message options
+ */
+async function embedTypeUntrusted(input, args, untrusted, optionsToKeep = {}, mergeComponentsRows = []) {
+    const cleanArgs = {...args};
+    for (const key of untrusted) cleanArgs[key] = '';
+    const cleanPayload = embedType(input, cleanArgs, {allowedMentions: {parse: []}}, []);
+    const payload = await module.exports.embedTypeV2(input, args, {...optionsToKeep, allowedMentions: {parse: []}}, mergeComponentsRows);
+    payload.allowedMentions = untrustedTextMentions(payload, cleanPayload, client);
+    return payload;
+}
+
+module.exports.embedTypeUntrusted = embedTypeUntrusted;
 
 module.exports.embedTypeV2 = async function (input, args, otP, mergeComponentsRows) {
     let optionsToKeep = embedType(input, args, otP, mergeComponentsRows);

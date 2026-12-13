@@ -23,6 +23,7 @@
 
 jest.mock('../../src/functions/helpers', () => ({
     embedTypeV2: jest.fn().mockResolvedValue({content: 'rendered'}),
+    embedTypeUntrusted: jest.fn().mockResolvedValue({content: 'rendered'}),
     safeSetFooter: jest.fn((embed) => embed),
     dateToDiscordTimestamp: jest.fn(() => '<t:0:F>'),
     disableModule: jest.fn(),

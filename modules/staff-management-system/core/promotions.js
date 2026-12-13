@@ -5,7 +5,7 @@
  */
 
 const { EmbedBuilder, MessageFlags } = require('discord.js');
-const { embedTypeV2, dateToDiscordTimestamp } = require('../../../src/functions/helpers');
+const { embedTypeV2, embedTypeUntrusted, dateToDiscordTimestamp } = require('../../../src/functions/helpers');
 const { localize } = require('../../../src/functions/localize');
 const {
     getConfig,
@@ -99,7 +99,7 @@ async function promoteUser(client, interaction, targetMember, newRole, reason) {
             }
 
             if (embedTemplate && embedTemplate.embeds && !embedTemplate._schema) embedTemplate._schema = 'v3';
-            const msgOpts = await embedTypeV2(embedTemplate, placeholders);
+            const msgOpts = await embedTypeUntrusted(embedTemplate, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts.embeds && msgOpts.embeds.length > 0) {

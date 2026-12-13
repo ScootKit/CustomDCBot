@@ -125,6 +125,61 @@ function getIsoWeekNumber(date = new Date()) {
     return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
 }
 
+/**
+ * Whether the invoker may view the records of a target: supervisors for anyone, everybody for themselves
+ * @param {Object} i Interaction
+ * @param {Object} user Target user
+ * @param {Object} [client] Client, the interaction's by default
+ * @returns {boolean}
+ */
+function canViewRecordsOf(i, user, client = i.client) {
+    if (user && user.id === i.user.id) return true;
+    return checkStaffPermissions(i.member, getConfig(client, 'configuration'), 'supervisor');
+}
+
+/**
+ * Splits items into embed fields that stay within Discord's 1024-character value limit
+ * @param {string} name Field name, repeated with a continuation marker on later fields
+ * @param {string[]} items Items to distribute
+ * @param {string} [separator='\n'] Text placed between items
+ * @returns {{name: string, value: string}[]}
+ */
+function chunkFieldLines(name, items, separator = '\n') {
+    const fields = [];
+    let current = '';
+    for (const item of items) {
+        if (current && current.length + separator.length + item.length > 1024) {
+            fields.push(current);
+            current = '';
+        }
+        current += (current ? separator : '') + item.slice(0, 1024);
+    }
+    if (current) fields.push(current);
+    return fields.map((value, idx) => ({name: idx === 0 ? name : `${name} (${idx + 1})`.slice(0, 256), value}));
+}
+
+const ACTIVITY_LIST_BUDGET = 1700;
+
+/**
+ * Builds the mention list fields of the activity check results, capped so three lists fit in one embed
+ * @param {string} name Field name
+ * @param {{id: string}[]} members Members to list
+ * @returns {{name: string, value: string}[]}
+ */
+function buildMentionFields(name, members) {
+    if (!members.length) return [{name, value: localize('staff-management-system', 'info-none')}];
+    const mentions = members.map(m => `<@${m.id}>`);
+    let used = 0;
+    let shown = 0;
+    while (shown < mentions.length && used + mentions[shown].length + 2 <= ACTIVITY_LIST_BUDGET) {
+        used += mentions[shown].length + 2;
+        shown++;
+    }
+    const items = mentions.slice(0, shown);
+    if (shown < mentions.length) items.push(localize('staff-management-system', 'ac-more', {count: mentions.length - shown}));
+    return chunkFieldLines(name, items, ', ');
+}
+
 module.exports = {
     getConfig,
     getSafeChannelId,
@@ -132,7 +187,10 @@ module.exports = {
     applyFooter,
     formatRoleMentions,
     checkStaffPermissions,
+    canViewRecordsOf,
     buildPaginationRow,
     formatDuration,
-    getIsoWeekNumber
+    getIsoWeekNumber,
+    chunkFieldLines,
+    buildMentionFields
 };

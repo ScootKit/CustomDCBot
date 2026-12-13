@@ -19,7 +19,8 @@ const {
     getSafeChannelId,
     applyFooter,
     formatRoleMentions,
-    getIsoWeekNumber
+    getIsoWeekNumber,
+    buildMentionFields
 } = require('./localHelpers');
 
 // ---------- Activity Checks ----------
@@ -193,29 +194,9 @@ async function endActivityCheckProcess(client, activeCheck) {
         .setTitle(localize('staff-management-system', 'ac-res-title'))
         .setColor('Blurple')
         .addFields(
-            {
-                name: localize('staff-management-system', 'ac-f-res', {count: responded.length }
-                ),
-                value: responded.length
-                    ? responded.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            },
-            {
-                name: localize('staff-management-system', 'ac-f-fail', {
-                    count: failed.length
-                }),
-                value: failed.length
-                    ? failed.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            },
-            {
-                name: localize('staff-management-system', 'ac-f-exc', {
-                    count: exceptions.length
-                }),
-                value: exceptions.length
-                    ? exceptions.map(m => `<@${m.id}>`).join(', ').substring(0, 1024)
-                    : localize('staff-management-system', 'info-none')
-            }
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-res', {count: responded.length}), responded),
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-fail', {count: failed.length}), failed),
+            ...buildMentionFields(localize('staff-management-system', 'ac-f-exc', {count: exceptions.length}), exceptions)
         )
     );
 

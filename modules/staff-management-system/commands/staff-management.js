@@ -1,7 +1,9 @@
-const { MessageFlags, EmbedBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-const { embedTypeV2 } = require('../../../src/functions/helpers');
+const { MessageFlags, EmbedBuilder } = require('discord.js');
 const { localize } = require('../../../src/functions/localize');
-const { applyFooter } = require('../core/localHelpers');
+const {
+    applyFooter,
+    canViewRecordsOf
+} = require('../core/localHelpers');
 const {
     issueInfraction,
     getInfractionHistory,
@@ -37,7 +39,7 @@ module.exports.autoComplete = {
                 const config = interaction.client.configurations['staff-management-system']['infractions'] || {};
                 const types = config.infractionTypes && config.infractionTypes.length > 0
                     ? config.infractionTypes
-                : ['Warning', 'Strike'];
+                    : ['Warning', 'Strike'];
 
                 const focusedValue = interaction.options.getFocused() || '';
                 const filtered = types.filter(choice => choice.toLowerCase().startsWith(focusedValue.toLowerCase()));
@@ -50,6 +52,10 @@ module.exports.autoComplete = {
 module.exports.subcommands = {
     'panel': async (i) => {
         const user = i.options.getUser('user');
+        if (!canViewRecordsOf(i, user)) return i.reply({
+            content: localize('staff-management-system', 'err-gen-no-perm'),
+            flags: MessageFlags.Ephemeral
+        });
         const payload = await generateUserPanel(i.client, user);
         await i.reply({
             ...payload,
@@ -72,6 +78,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user');
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getInfractionHistory(i.client, i, user);
         },
         'void': async (i) => {
@@ -88,6 +98,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user');
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getPromotionHistory(i.client, i, user);
         }
     },
@@ -191,6 +205,10 @@ module.exports.subcommands = {
         },
         'history': async (i) => {
             const user = i.options.getUser('user') || i.user;
+            if (!canViewRecordsOf(i, user)) return i.reply({
+                content: localize('staff-management-system', 'err-gen-no-perm'),
+                flags: MessageFlags.Ephemeral
+            });
             await getReviewHistory(i.client, i, user);
         }
     }
@@ -201,7 +219,6 @@ module.exports.config = {
     description: localize('staff-management-system', 'cmd-desc-smg'),
     usage: '/staff-management',
     type: 'slash',
-    defaultPermission: false,
     options: function (client) {
         const array = [];
 

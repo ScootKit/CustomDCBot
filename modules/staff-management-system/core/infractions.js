@@ -5,7 +5,7 @@
  */
 
 const { EmbedBuilder, MessageFlags } = require('discord.js');
-const { embedTypeV2, dateToDiscordTimestamp } = require('../../../src/functions/helpers');
+const { embedTypeV2, embedTypeUntrusted, dateToDiscordTimestamp } = require('../../../src/functions/helpers');
 const { localize } = require('../../../src/functions/localize');
 const {
     getConfig,
@@ -87,7 +87,7 @@ async function issueInfraction(client, interaction, targetMember, type, reason, 
             const template = config.infractionMessage;
 
             if (template && template.embeds && !template._schema) template._schema = 'v3';
-            const msgOpts = await embedTypeV2(template, placeholders);
+            const msgOpts = await embedTypeUntrusted(template, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts?.embeds?.length > 0) {
@@ -218,7 +218,7 @@ async function issueSuspension(client, interaction, targetMember, durationInput,
             const template = config.suspensionMessage;
 
             if (template && template.embeds && !template._schema) template._schema = 'v3';
-            const msgOpts = await embedTypeV2(template, placeholders);
+            const msgOpts = await embedTypeUntrusted(template, placeholders, ['%reason%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
 
             if (msgOpts?.embeds?.length > 0) {

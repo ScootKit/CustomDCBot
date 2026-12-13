@@ -5,7 +5,7 @@
  */
 
 const { EmbedBuilder, MessageFlags } = require('discord.js');
-const { embedTypeV2 } = require('../../../src/functions/helpers');
+const { embedTypeUntrusted } = require('../../../src/functions/helpers');
 const { localize } = require('../../../src/functions/localize');
 const {
     getConfig,
@@ -59,7 +59,7 @@ async function submitReview(client, interaction, targetUser, stars, comment) {
     if (channelId) {
         const channel = interaction.guild.channels.cache.get(channelId);
         if (channel) {
-            const msgOpts = await embedTypeV2(config.ratingMessage, {
+            const msgOpts = await embedTypeUntrusted(config.ratingMessage, {
                 '%staff-mention%': targetUser.toString(),
                 '%reviewer-mention%': interaction.user.toString(),
                 '%stars%': '⭐'.repeat(stars),
@@ -67,7 +67,7 @@ async function submitReview(client, interaction, targetUser, stars, comment) {
                 '%comment%': comment,
                 '%staff-avatar%': targetUser.displayAvatarURL({dynamic: true}),
                 '%reviewer-avatar%': interaction.user.displayAvatarURL({dynamic: true})
-            });
+            }, ['%comment%']);
             if (msgOpts?.content?.trim() === '') delete msgOpts.content;
             const sentMessage = await channel.send(msgOpts).catch(() => {});
             if (sentMessage) await review.update({ messageUrl: sentMessage.url });
