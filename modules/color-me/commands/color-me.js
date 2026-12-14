@@ -191,7 +191,7 @@ module.exports.subcommands = {
                 if (iconW && colorfulW) {
                     await interaction.editReply(embedType(moduleStrings['created'], {}));
                 } else {
-                    await interaction.editReply(embedType(moduleStrings['createdNoIcon'], {}));
+                    await interaction.editReply(embedType(moduleStrings['createdLimited'], {}));
                 }
             } catch (e) {
                 if (e && e.code === 30005) {
