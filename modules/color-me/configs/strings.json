@@ -12,10 +12,26 @@
       "allowEmbed": true
     },
     {
+      "name": "createdLimited",
+      "humanName": "Role created with limited features",
+      "default": "Your role was created successfully, but either your role icon or enhanced role colors were not used, as these features either need to be unlocked by boosting the server or were disabled by the server admin.",
+      "description": "This message is sent when a booster successfully creates their custom role, but the guild does not have enough boosts to use role icons or enhanced role colors, or the feature was disabled in the module configuration",
+      "type": "string",
+      "allowEmbed": true
+    },
+    {
       "name": "createdNoIcon",
-      "humanName": "Role created without icon",
+      "humanName": "[Deprecated] Role created without icon",
       "default": "Your role was created successfully, but your role icon was not used, as this requires the guild to be boost level 2 or higher.",
-      "description": "This message gets send when a booster successfully created their custom role, but the guild has not enough boosts to use role icons",
+      "description": "Deprecated and no longer used by the module - replaced by \"createdLimited\". This field is only kept so you can copy over any text you previously customised here; it will be removed in a future update.",
+      "type": "string",
+      "allowEmbed": true
+    },
+    {
+      "name": "updatedNoIcon",
+      "humanName": "[Deprecated] Role updated without icon",
+      "default": "Your role was updated successfully, but your role icon was not used, as this requires the guild to be boost level 2 or higher.",
+      "description": "Deprecated and no longer used by the module - replaced by \"updatedLimited\". This field is only kept so you can copy over any text you previously customised here; it will be removed in a future update.",
       "type": "string",
       "allowEmbed": true
     },
@@ -28,10 +44,10 @@
       "allowEmbed": true
     },
     {
-      "name": "updatedNoIcon",
-      "humanName": "Role updated without icon",
-      "default": "Your role was updated successfully, but your role icon was not used, as this requires the guild to be boost level 2 or higher.",
-      "description": "This messages gets send when a booster sucessfully updates their custom role, but the guild has not enough boosts to use role icons",
+      "name": "updatedLimited",
+      "humanName": "Role updated with limited features",
+      "default": "Your role was updated successfully, but either your role icon or enhanced role colors were not used, as these features either need to be unlocked by boosting the server or were disabled by the server admin.",
+      "description": "This message is sent when a booster successfully updates their custom role, but the guild does not have enough boosts to use role icons or enhanced role colors, or the feature was disabled in the module configuration",
       "type": "string",
       "allowEmbed": true
     },
