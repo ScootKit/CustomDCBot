@@ -18,7 +18,7 @@ const strings = {
     updated: 'updated',
     updatedLimited: 'updated-limited',
     created: 'created',
-    createdNoIcon: 'created-no-icon',
+    createdLimited: 'created-limited',
     roleLimit: 'role-limit',
     invalidColor: 'invalid-color'
 };
@@ -53,6 +53,7 @@ function makeInteraction({
         colors: {primaryColor: '#123456', secondaryColor: null, tertiaryColor: null},
         edit: jest.fn()
     };
+    liveRole.edit.mockResolvedValue(liveRole);
     const model = {
         findOne: jest.fn().mockResolvedValue(found),
         create: createImpl || jest.fn().mockResolvedValue(createdRole),

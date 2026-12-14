@@ -55,6 +55,7 @@ const conf = (over = {}) => ({
     removeOnUnboost: false,
     recreateRole: false,
     listRoles: false,
+    allowEnhancedRoleColors: true,
     ...over
 });
 
