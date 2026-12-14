@@ -57,11 +57,12 @@ module.exports.subcommands = {
         } = await color(interaction.options.getString('primary-color'), interaction, moduleStrings);
 
         let secondaryColor, cancelSec;
-        if (multiColor) {
+        const secondaryColorOption = interaction.options.getString('secondary-color');
+        if (multiColor && secondaryColorOption !== null) {
             let {
                 roleColor: secondaryColorTemp,
                 cancel: cancelSecTemp
-            } = await color(interaction.options.getString('secondary-color'), interaction, moduleStrings);
+            } = await color(secondaryColorOption, interaction, moduleStrings);
             secondaryColor = secondaryColorTemp;
             cancelSec = cancelSecTemp;
         } else {

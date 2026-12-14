@@ -170,6 +170,22 @@ test('ignores secondary-color and holographic when the guild lacks enhanced colo
     }));
 });
 
+test('defaults secondary colour to null (not black) when enhanced colors are on but no secondary-color given', async () => {
+    const i = makeInteraction({
+        found: null,
+        secondaryColor: null,
+        features: ['ENHANCED_ROLE_COLORS'],
+        config: {allowEnhancedRoleColors: true}
+    });
+    await cmd.subcommands.manage(i);
+    expect(i.guild.roles.create).toHaveBeenCalledWith(expect.objectContaining({
+        colors: expect.objectContaining({secondaryColor: null})
+    }));
+    expect(i._model.create).toHaveBeenCalledWith(expect.objectContaining({
+        secondaryColor: null
+    }));
+});
+
 test('edits the live role in place when a record + role exist (past cooldown)', async () => {
     const old = {timestamp: new Date(Date.now() - 48 * 3600000)}; // 48h ago -> allowed
     const i = makeInteraction({
