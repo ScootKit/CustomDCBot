@@ -1,7 +1,7 @@
 const {localize} = require('../../../src/functions/localize');
 const {client} = require('../../../main');
 const {embedType, dateToDiscordTimestamp} = require('../../../src/functions/helpers');
-const { Constants } = require('discord.js');
+const {Constants} = require('discord.js');
 
 module.exports.beforeSubcommand = async function (interaction) {
     await interaction.deferReply({ephemeral: true});
@@ -94,8 +94,8 @@ module.exports.subcommands = {
                     userID: interaction.user.id,
                     roleID: role.id,
                     name: role.name,
-                    primaryColor: role.colors.primaryColor,
-                    secondaryColor: role.colors.secondaryColor,
+                    primaryColor: toHex(role.colors.primaryColor),
+                    secondaryColor: toHex(role.colors.secondaryColor),
                     holo: !!role.colors.tertiaryColor,
                     timestamp: new Date()
                 }, {
@@ -137,8 +137,8 @@ module.exports.subcommands = {
                     userID: interaction.user.id,
                     roleID: role.id,
                     name: role.name,
-                    primaryColor: role.colors.primaryColor,
-                    secondaryColor: role.colors.secondaryColor,
+                    primaryColor: toHex(role.colors.primaryColor),
+                    secondaryColor: toHex(role.colors.secondaryColor),
                     holo: !!role.colors.tertiaryColor,
                     timestamp: new Date()
                 }, {
@@ -182,8 +182,8 @@ module.exports.subcommands = {
                     userID: interaction.user.id,
                     roleID: role.id,
                     name: role.name,
-                    primaryColor: role.colors.primaryColor,
-                    secondaryColor: role.colors.secondaryColor,
+                    primaryColor: toHex(role.colors.primaryColor),
+                    secondaryColor: toHex(role.colors.secondaryColor),
                     holo: !!role.colors.tertiaryColor,
                     timestamp: new Date()
                 });
@@ -287,6 +287,19 @@ module.exports.config = {
     ]
 };
 
+
+/**
+ * Converts a discord.js role color (raw integer) into the hex string stored in the DB.
+ * @param {number|null|undefined} roleColor
+ * @returns {string|null}
+ */
+function toHex(roleColor) {
+    if (roleColor === null || typeof roleColor === 'undefined') return null;
+    return '#' + roleColor.toString(16).padStart(6, '0');
+}
+// Exported for unit testing of the color-validation logic.
+module.exports.toHex = toHex;
+
 /**
  * Gets a color from the String of a command option
  * @returns {Promise<{roleColor: string|number, cancel: boolean}>}
@@ -314,7 +327,6 @@ async function color(colorString, interaction, moduleStrings) {
         cancel: false
     };
 }
-
 // Exported for unit testing of the color-validation logic.
 module.exports.color = color;
 
