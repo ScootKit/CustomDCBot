@@ -16,7 +16,7 @@ function makeInteraction() {
 
 const strings = {invalidColor: 'invalid'};
 
-test('returns default gold colour and no cancel when no colour is given', async () => {
+test('returns the default colour and no cancel when no colour is given', async () => {
     const interaction = makeInteraction();
     const result = await color(null, interaction, strings);
     expect(result).toEqual({
