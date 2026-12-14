@@ -48,7 +48,8 @@ module.exports.run = async function (client, oldGuildMember, newGuildMember) {
                 const name = data.name;
                 const primaryColor = data.primaryColor;
                 const secondaryColor = data.secondaryColor;
-                const isHolographic = data.holo && client.guild.features.includes('ENHANCED_ROLE_COLORS');
+                const enhancedColors = client.guild.features.includes('ENHANCED_ROLE_COLORS') && moduleConf['allowEnhancedRoleColors'];
+                const isHolographic = data.holo && enhancedColors;
                 if (!newGuildMember.guild.roles.cache.find(r => r.id === role)) {
                     role = await client.guild.roles.create(
                         {
@@ -59,7 +60,7 @@ module.exports.run = async function (client, oldGuildMember, newGuildMember) {
                                 tertiaryColor: Constants.HolographicStyle.Tertiary
                             } : {
                                 primaryColor: primaryColor,
-                                secondaryColor: client.guild.features.includes('ENHANCED_ROLE_COLORS') ? secondaryColor : null
+                                secondaryColor: enhancedColors ? secondaryColor : null
                             },
                             hoist: moduleConf.listRoles,
                             position: pos,
