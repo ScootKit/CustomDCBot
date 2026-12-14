@@ -73,7 +73,7 @@ module.exports.subcommands = {
             role = role.roleID;
             if (interaction.guild.roles.cache.find(r => r.id === role)) {
                 role = interaction.guild.roles.resolve(role);
-                await role.edit(
+                role = await role.edit(
                     {
                         name: interaction.options.getString('name'),
                         colors: isHolographic ? {
